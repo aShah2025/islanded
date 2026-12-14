@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Islanded: who gets cut off when the king tide comes in</title>
+<meta name="description" content="Islanded predicts which California shoreline neighborhoods get cut off by king tide and El Niño flooding, hour by hour, and which few roads to raise to reconnect them.">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <header class="brand">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M2 21c4 0 4-3 8-3s4 3 8 3 4-3 8-3 4 3 4 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="11" r="5.2" fill="currentColor"/></svg></div>
+      <div>
+        <h1>Islanded</h1>
+        <p class="tag">Who gets cut off when the king tide comes in</p>
+      </div>
+      <button id="aboutBtn" class="ghost" aria-haspopup="dialog">How it works</button>
+    </header>
+
+    <p id="statewide" class="statewide" hidden></p>
+
+    <label class="field">
+      <span class="label">Neighborhood</span>
+      <select id="areaSel" aria-label="Neighborhood"></select>
+    </label>
+
+    <section class="hero" aria-live="polite">
+      <p id="headline" class="headline">Loading…</p>
+      <div class="kpis">
+        <div><span id="kCut" class="kv">–</span><span class="kl">residents cut off</span></div>
+        <div><span id="kRoad" class="kv">–</span><span class="kl">km of road impassable</span></div>
+        <div><span id="kLevel" class="kv">–</span><span class="kl">water level (NAVD88)</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Scenario</h2>
+      <div id="scenarios" class="seg" role="radiogroup" aria-label="Scenario"></div>
+      <p id="scenNote" class="note"></p>
+    </section>
+
+    <section>
+      <h2>Day <span id="dayLabel" class="muted"></span></h2>
+      <div id="days" class="days" role="listbox" aria-label="Day"></div>
+      <div class="dayLegend"><span><i class="sw king"></i>king tide</span><span><i class="sw cutd"></i>people cut off (darker = more)</span></div>
+    </section>
+
+    <section>
+      <h2>Time <span id="timeLabel" class="muted"></span></h2>
+      <div class="timeRow">
+        <button id="play" class="icon" aria-label="Play the day">▶</button>
+        <div class="curveWrap">
+          <svg id="curve" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input id="time" type="range" min="0" max="95" step="1" value="32" aria-label="Time of day">
+        </div>
+      </div>
+      <p id="windowNote" class="note"></p>
+    </section>
+
+    <section>
+      <h2>Raise these roads first</h2>
+      <p class="note">The fewest metres of road to raise so everyone can still drive out at this water level, best value first.</p>
+      <ol id="plan" class="plan"></ol>
+    </section>
+
+    <section id="homeSec">
+      <h2>Check an address</h2>
+      <p class="note">Click anywhere on the map: Islanded finds the nearest street and tells you when it gets cut off.</p>
+      <div id="home" class="home empty">No place picked yet.</div>
+    </section>
+
+    <section id="eventsSec" hidden>
+      <h2>Replay a real flood</h2>
+      <p class="note">Observed peak water at the nearest NOAA gauge on days with reported flooding, and whether the model put the reported roads under water. Misses stay in.</p>
+      <div id="events" class="events"></div>
+    </section>
+
+    <section id="heldSec" hidden>
+      <h2>Tested, not published yet</h2>
+      <p class="note">Places where the model didn't match what happened. They stay off the map until the missing data is added.</p>
+      <ul id="held" class="held"></ul>
+    </section>
+
+    <footer class="foot">
+      Data: USGS 3DEP lidar · NOAA CO-OPS tides · OpenStreetMap · US Census / CDC SVI · ESA WorldCover.
+      <a href="https://github.com/aShah2025/islanded">Source &amp; method</a>
+    </footer>
+  </aside>
+
+  <main id="mapWrap">
+    <div id="map" role="region" aria-label="Flood map"></div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="lg water"></i>sea water on land</span>
+      <span><i class="lg blocked"></i>road impassable (≥15 cm)</span>
+      <span><i class="lg wet"></i>water on road</span>
+      <span><i class="lg cut"></i>cut off from region</span>
+      <span><i class="lg fix"></i>raise to reconnect</span>
+    </div>
+  </main>
+</div>
+
+<dialog id="about">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2>How Islanded works</h2>
+  <p>Flood maps tell you which streets get wet. They don't tell you the thing that decides whether an ambulance reaches you: <strong>whether any route out is still dry</strong>. A neighborhood can have dry streets and still be an island.</p>
+  <ol>
+    <li><strong>Where the sea can reach.</strong> USGS lidar gives ground height every 3 m. For every spot, Islanded computes the lowest water level at which the bay can actually flow there, so a low yard behind a seawall stays dry until the wall is overtopped.</li>
+    <li><strong>When roads close.</strong> Every road segment from OpenStreetMap gets the water level at which some point of it is under 15 cm, the depth at which the National Weather Service advises cars not to drive. Bridges are exempt.</li>
+    <li><strong>How high the water gets.</strong> NOAA's tide predictions for every 15 minutes of this king tide season, plus how far real water ran above those predictions in past winters, measured from the tide gauge: ENSO-neutral winters, strong El Niño winters (1997–98, 2015–16, 2023–24), and stormy days within them. "This winter" is the last 30 days at the gauge.</li>
+    <li><strong>Who is cut off.</strong> At each water level, a graph search from the edge of the map finds every street that can still reach the wider region. Residents on the rest are islanded. Population is Census/CDC tract counts shared across homes.</li>
+    <li><strong>What to fix.</strong> A shortest-path search where dry road is free and flooded road costs its length finds the fewest metres of road to raise to reconnect each island. The plan takes the best people-per-metre fix first, then repeats.</li>
+  </ol>
+  <h3>What it can't tell you</h3>
+  <ul>
+    <li>Rain and storm drains backing up are not modelled: this is the sea alone. Real floods with heavy rain will be worse.</li>
+    <li>Culverts and tide gates that lidar can't see may let water through or hold it back.</li>
+    <li>Waves, wind setup inside the bay, and local tide differences from the gauge add error of roughly ±10–20 cm.</li>
+    <li>It answers "can a car drive out", not "is a home flooded".</li>
+  </ul>
+</dialog>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script type="module" src="js/app.js?v=6"></script>
+</body>
+</html>

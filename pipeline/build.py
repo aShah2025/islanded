@@ -1,0 +1,159 @@
+"""Build the data the Islanded web app runs on: one JSON + one flood image per study area.
+
+    .venv/bin/python pipeline/build.py            # all areas
+    .venv/bin/python pipeline/build.py marin sf   # some areas
+"""
+import datetime as dt
+import json
+import sys
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+from pyproj import Transformer
+from shapely.geometry import box
+
+sys.path.insert(0, str(Path(__file__).parent))
+import roads as R
+import terrain as T
+import tides as TD
+from areas import AREAS
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "web" / "data"
+OUT.mkdir(parents=True, exist_ok=True)
+SEASON = (dt.date(2026, 11, 1), dt.date(2027, 2, 28))
+TO_M = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True)
+
+def image_corners(transform, width, height):
+    """Corners of the flood image [top-left, top-right, bottom-right, bottom-left] as lon/lat."""
+    back = Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True)
+    x0, y0 = transform * (0, 0)
+    x1, y1 = transform * (width, height)
+    (w, e), (n, s) = back.transform([x0, x1], [y0, y0])[0], back.transform([x0, x0], [y0, y1])[1]
+    return [[round(w, 7), round(n, 7)], [round(e, 7), round(n, 7)], [round(e, 7), round(s, 7)], [round(w, 7), round(s, 7)]]
+
+
+def load_tracts(bbox):
+    t = gpd.read_file(f"zip://{ROOT / '.cache/census/tracts.zip'}")
+    svi = pd.read_csv(ROOT / ".cache/census/svi.csv", usecols=["FIPS", "E_TOTPOP", "EP_AGE65", "RPL_THEMES"],
+                      dtype={"FIPS": str})
+    t = t.merge(svi, left_on="GEOID", right_on="FIPS")
+    area = box(*bbox)
+    t = t[t.intersects(area)].copy()
+    tm = t.to_crs(3857)
+    frac = tm.intersection(gpd.GeoSeries([box(*bbox)], crs=4326).to_crs(3857).iloc[0]).area / tm.area
+    t["pop_in"] = t["E_TOTPOP"].clip(lower=0) * frac.values
+    t["pop"] = t["E_TOTPOP"]
+    return t
+
+
+def build_area(a):
+    print(f"\n== {a['id']}: {a['name']}")
+    bbox = a["bbox"]
+    transform, width, height = T.mercator_grid(bbox)
+    print(f"  grid {width}x{height}")
+    dem, dem_max, dem_src = T.elevation(bbox, transform, width, height)
+    sea, sea_src = T.open_water(bbox, transform, width, height, dem_max)
+    dem_src["water"] = sea_src
+    # A 10 m water pixel can overlap a seawall: only seed water where the lidar ground is actually low.
+    sea &= np.isnan(dem_max) | (dem_max < 1.0)
+    print(f"  dem coverage 1m={dem_src['lidar_1m_coverage']} lidar={dem_src['lidar_coverage']} tiles={len(dem_src['usgs_1m_tiles'])}, sea cells {int(sea.sum())}")
+    barrier, n_int = T.close_interior_drainage(dem, dem_max, sea)
+    dem_src["interior_drainage_cells"] = n_int
+    fill = T.fill_levels(barrier, sea)
+    T.encode_png(dem, fill, OUT / f"{a['id']}.png")
+
+    roads, places, buildings = R.fetch(a)
+    coords, edges, inside = R.build_graph(roads, bbox)
+    edges = R.edge_levels(edges, coords, inside, dem, fill, transform)
+
+    # Node table: index 0 is OUT (every road end outside the study area).
+    ids = sorted({nd for e in edges for nd in (e["a"], e["b"]) if inside(nd)})
+    index = {nd: i + 1 for i, nd in enumerate(ids)}
+    node = lambda nd: index.get(nd, 0)
+    nodes = [[round(coords[nd][0], 6), round(coords[nd][1], 6)] for nd in ids]
+    names, kinds = [], []
+    out_edges = []
+    for e in edges:
+        a_, b_ = node(e["a"]), node(e["b"])
+        if a_ == b_:
+            continue
+        geom = []
+        for nd in e["nodes"]:
+            geom.append([round(coords[nd][0], 6), round(coords[nd][1], 6)])
+        nm = e["name"]
+        if nm not in names:
+            names.append(nm)
+        if e["kind"] not in kinds:
+            kinds.append(e["kind"])
+        cm = lambda v: None if v is None else int(round(v * 100))
+        out_edges.append([a_, b_, cm(e["wet"]), cm(e["block"]), int(round(e["length"])),
+                          names.index(nm), kinds.index(e["kind"]), 1 if e["elevated"] else 0, geom])
+
+    node_xy = np.array(TO_M.transform([n[0] for n in nodes], [n[1] for n in nodes])).T
+    tracts = load_tracts(bbox)
+    people = R.assign_people(buildings, tracts, node_xy, ids)
+    pop = [round(people.get(nd, 0.0), 2) for nd in ids]
+
+    from scipy.spatial import cKDTree
+    tree = cKDTree(node_xy)
+    w, s, e_, n = bbox
+    pl = []
+    for el in places["elements"]:
+        lon = el.get("lon", el.get("center", {}).get("lon"))
+        lat = el.get("lat", el.get("center", {}).get("lat"))
+        if lon is None:
+            continue
+        tags = el.get("tags", {})
+        kind = tags["amenity"]
+        ins = w <= lon <= e_ and s <= lat <= n
+        if kind != "hospital" and not ins:
+            continue
+        snap = int(tree.query(TO_M.transform(lon, lat))[1]) + 1 if ins else 0
+        pl.append({"kind": kind, "name": tags.get("name", kind.replace("_", " ").title()),
+                   "lon": round(lon, 6), "lat": round(lat, 6), "node": snap, "inside": ins})
+
+    st = a["station"]
+    off_st = a.get("offset_station", st)
+    print("  tides…")
+    data = {
+        "id": a["id"], "name": a["name"], "region": a["region"], "bbox": bbox,
+        "image": {"file": f"{a['id']}.png", "width": width, "height": height, "coords": image_corners(transform, width, height)},
+        "station": {"id": st, "name": a["station_name"], "offset_station": off_st},
+        "offsets": TD.scenario_offsets(off_st),
+        "recent": TD.recent_offset(off_st),
+        "tides": TD.season_series(st, *SEASON),
+        "nodes": nodes, "pop": pop, "edges": out_edges, "names": names, "kinds": kinds, "places": pl,
+        "dem": dem_src,
+        "tracts": {"count": int(len(tracts)), "pop_in": int(tracts["pop_in"].sum())},
+    }
+    evs = []
+    for ev in a.get("events", []):
+        d = dt.date.fromisoformat(ev["date"])
+        obs = TD.observed_6min(st, d)
+        pred = TD.predictions(st, d, d, interval="6")
+        evs.append({**ev, "peak": round(float(obs.max()), 3), "peak_time": obs.idxmax().strftime("%H:%M"),
+                    "predicted_peak": round(float(pred.max()), 3)})
+    data["events"] = evs
+    (OUT / f"{a['id']}.json").write_text(json.dumps(data, separators=(",", ":")))
+    print(f"  nodes {len(nodes)} edges {len(out_edges)} residents≈{sum(pop):.0f} places {len(pl)}")
+    return {"id": a["id"], "name": a["name"], "region": a["region"], "bbox": bbox}
+
+
+if __name__ == "__main__":
+    want = set(sys.argv[1:])
+    index_path = OUT / "areas.json"
+    index = json.loads(index_path.read_text()) if index_path.exists() else []
+    for a in AREAS:
+        if want and a["id"] not in want:
+            continue
+        info = build_area(a)
+        index = [i for i in index if i["id"] != info["id"]] + [info]
+    order = [a["id"] for a in AREAS]
+    index = [i for i in index if i["id"] in order]
+    index.sort(key=lambda i: order.index(i["id"]))
+    index_path.write_text(json.dumps(index, indent=1))
+    from areas import HELD_BACK
+    (OUT / "held_back.json").write_text(json.dumps([{k: h[k] for k in ("id", "name", "region", "why")} for h in HELD_BACK], indent=1))

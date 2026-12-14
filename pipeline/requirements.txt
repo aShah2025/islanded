@@ -1,0 +1,12 @@
+geopandas
+numpy
+pandas
+pillow
+planetary-computer
+pyproj
+pystac-client
+rasterio
+requests
+scikit-image
+scipy
+shapely

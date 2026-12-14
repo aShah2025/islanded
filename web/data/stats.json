@@ -1,0 +1,303 @@
+[
+ {
+  "id": "marin",
+  "name": "Richardson Bay shore",
+  "region": "Mill Valley, Strawberry & Sausalito",
+  "residents": 21977,
+  "peakDate": "2026-12-24",
+  "peakTime": "10:30",
+  "peakTideCm": 222,
+  "scenarios": {
+   "tide": {
+    "levelCm": 222,
+    "cutPop": 191,
+    "blockedKm": 3
+   },
+   "typical": {
+    "levelCm": 225,
+    "cutPop": 626,
+    "blockedKm": 4
+   },
+   "elnino": {
+    "levelCm": 237,
+    "cutPop": 792,
+    "blockedKm": 6.27
+   },
+   "thisWinter": {
+    "levelCm": 255,
+    "cutPop": 1291,
+    "blockedKm": 11.22
+   },
+   "storm": {
+    "levelCm": 281,
+    "cutPop": 1632,
+    "blockedKm": 19.61
+   }
+  },
+  "plan": [
+   {
+    "people": 438,
+    "metres": 278,
+    "raiseCm": 58,
+    "names": [
+     "Gate 6 Road"
+    ]
+   },
+   {
+    "people": 108,
+    "metres": 138,
+    "raiseCm": 32,
+    "names": [
+     "East Strawberry Drive"
+    ]
+   },
+   {
+    "people": 224,
+    "metres": 309,
+    "raiseCm": 51,
+    "names": [
+     "Coloma Street"
+    ]
+   },
+   {
+    "people": 41,
+    "metres": 86,
+    "raiseCm": 11,
+    "names": [
+     "Seminary Drive"
+    ]
+   },
+   {
+    "people": 40,
+    "metres": 121,
+    "raiseCm": 3,
+    "names": [
+     "Sycamore Avenue"
+    ]
+   }
+  ],
+  "events": [
+   {
+    "date": "2026-01-03",
+    "label": "Jan 3, 2026: king tide + storm",
+    "peak": 2.578,
+    "cutPop": 1297,
+    "blockedKm": 12.61,
+    "checks": [
+     {
+      "road": "Shoreline Highway",
+      "found": true,
+      "hit": true,
+      "wet": true
+     }
+    ],
+    "verdict": "match"
+   },
+   {
+    "date": "2026-01-06",
+    "label": "Jan 6, 2026: king tide + atmospheric river",
+    "peak": 2.034,
+    "cutPop": 0,
+    "blockedKm": 0,
+    "checks": [
+     {
+      "road": "Shoreline Highway",
+      "found": true,
+      "hit": false,
+      "wet": false
+     }
+    ],
+    "verdict": "miss (rain-driven)"
+   },
+   {
+    "date": "2026-11-19",
+    "label": "Nov 19, 2026",
+    "peak": 2.167,
+    "cutPop": 191,
+    "blockedKm": 2.74,
+    "checks": [
+     {
+      "road": "Shoreline Highway",
+      "found": true,
+      "hit": true,
+      "wet": true
+     }
+    ],
+    "verdict": "match"
+   },
+   {
+    "date": "2026-11-23",
+    "label": "Nov 23, 2026",
+    "peak": 2.437,
+    "cutPop": 1156,
+    "blockedKm": 8.19,
+    "checks": [
+     {
+      "road": "Miller Avenue",
+      "found": true,
+      "hit": true,
+      "wet": true
+     },
+     {
+      "road": "Redwood Highway Frontage Road",
+      "found": true,
+      "hit": true,
+      "wet": true
+     }
+    ],
+    "verdict": "match"
+   }
+  ]
+ },
+ {
+  "id": "larkspur",
+  "name": "Larkspur & Corte Madera",
+  "region": "Corte Madera Creek",
+  "residents": 25450,
+  "peakDate": "2026-12-24",
+  "peakTime": "10:30",
+  "peakTideCm": 222,
+  "scenarios": {
+   "tide": {
+    "levelCm": 222,
+    "cutPop": 524,
+    "blockedKm": 7.59
+   },
+   "typical": {
+    "levelCm": 225,
+    "cutPop": 524,
+    "blockedKm": 7.83
+   },
+   "elnino": {
+    "levelCm": 237,
+    "cutPop": 2702,
+    "blockedKm": 38.48
+   },
+   "thisWinter": {
+    "levelCm": 255,
+    "cutPop": 4094,
+    "blockedKm": 53.56
+   },
+   "storm": {
+    "levelCm": 281,
+    "cutPop": 5577,
+    "blockedKm": 62.44
+   }
+  },
+  "plan": [
+   {
+    "people": 280,
+    "metres": 159,
+    "raiseCm": 22,
+    "names": [
+     "Spindrift Passage",
+     "Prince Royal Drive"
+    ]
+   },
+   {
+    "people": 15,
+    "metres": 14,
+    "raiseCm": 19,
+    "names": [
+     "Sausalito Street"
+    ]
+   },
+   {
+    "people": 222,
+    "metres": 210,
+    "raiseCm": 38,
+    "names": [
+     "El Camino Drive",
+     "El Camino"
+    ]
+   },
+   {
+    "people": 138,
+    "metres": 140,
+    "raiseCm": 22,
+    "names": [
+     "Golden Hind Passage"
+    ]
+   },
+   {
+    "people": 201,
+    "metres": 210,
+    "raiseCm": 40,
+    "names": [
+     "Seawolf Passage",
+     "Golden Hind Passage"
+    ]
+   }
+  ],
+  "events": [
+   {
+    "date": "2026-01-05",
+    "label": "Jan 5, 2026: 4th day of flooding",
+    "peak": 2.344,
+    "cutPop": 2521,
+    "blockedKm": 37.41,
+    "checks": [
+     {
+      "road": "Lucky Drive",
+      "found": true,
+      "hit": true,
+      "wet": true
+     },
+     {
+      "road": "Fifer Avenue",
+      "found": true,
+      "hit": true,
+      "wet": true
+     },
+     {
+      "road": "Doherty Drive",
+      "found": true,
+      "hit": true,
+      "wet": true
+     }
+    ],
+    "verdict": "match"
+   },
+   {
+    "date": "2026-11-23",
+    "label": "Nov 23, 2026",
+    "peak": 2.437,
+    "cutPop": 3041,
+    "blockedKm": 43.37,
+    "checks": [
+     {
+      "road": "Lucky Drive",
+      "found": true,
+      "hit": true,
+      "wet": true
+     },
+     {
+      "road": "Golden Hind Passage",
+      "found": true,
+      "hit": true,
+      "wet": true
+     },
+     {
+      "road": "Creekside Drive",
+      "found": true,
+      "hit": true,
+      "wet": true
+     },
+     {
+      "road": "Riviera Drive",
+      "found": false,
+      "hit": false,
+      "wet": false
+     },
+     {
+      "road": "Via La Brisa",
+      "found": true,
+      "hit": true,
+      "wet": true
+     }
+    ],
+    "verdict": "partial"
+   }
+  ]
+ }
+]

@@ -1,0 +1,24 @@
+[
+ {
+  "id": "marin",
+  "name": "Richardson Bay shore",
+  "region": "Mill Valley, Strawberry & Sausalito",
+  "bbox": [
+   -122.545,
+   37.865,
+   -122.485,
+   37.905
+  ]
+ },
+ {
+  "id": "larkspur",
+  "name": "Larkspur & Corte Madera",
+  "region": "Corte Madera Creek",
+  "bbox": [
+   -122.545,
+   37.915,
+   -122.495,
+   37.955
+  ]
+ }
+]

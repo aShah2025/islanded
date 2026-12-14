@@ -1,0 +1,20 @@
+[
+ {
+  "id": "sf",
+  "name": "Embarcadero & Mission Bay",
+  "region": "San Francisco",
+  "why": "Missed the Embarcadero flooding of Jan 3, 2026: the road sits on the seawall and likely flooded by waves and drains, which a still-water model cannot see."
+ },
+ {
+  "id": "alameda",
+  "name": "Alameda & Bay Farm Island",
+  "region": "Alameda",
+  "why": "False alarm on Nov 24, 2026: Bay Farm Island is built around lagoons held at a set level by tide gates and pumps, which the model treats as open bay. Needs tide-gate locations."
+ },
+ {
+  "id": "socal",
+  "name": "Balboa Island, Naples, Mission Beach",
+  "region": "Southern California",
+  "why": "Held back by thin seawalls that bare-earth lidar removes, so the model floods streets that the walls protect. Needs seawall crest heights."
+ }
+]
