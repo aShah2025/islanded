@@ -193,7 +193,8 @@ function renderDays() {
     `<button role="option" aria-selected="${d === S.day}" data-d="${d}" class="${o.king ? "king" : ""}" style="height:${8 + 46 * (o.peak - lo) / (hi - lo)}px;${o.cut >= 1 ? `background:color-mix(in srgb, #7a2ff0 ${Math.round(25 + 75 * Math.sqrt(o.cut / maxCut))}%, #e9e0fb)` : ""}" title="${dlabel(d)}: peak ${ft(o.peak)} at ${tlabel(o.peakI)}${o.cut >= 1 ? ` · ${fmt(o.cut)} cut off` : ""}"></button>`).join("");
   $("days").querySelectorAll("button").forEach((b) => b.onclick = () => { S.day = b.dataset.d; S.event = null; S.follow = false; S.t = ds[S.day].peakI; updateAll(); });
   const sel = $("days").querySelector('[aria-selected="true"]');
-  if (sel) sel.scrollIntoView({ block: "nearest", inline: "center" });
+  // Centre the selected day inside the strip only; scrollIntoView would also scroll the side panel.
+  if (sel) { const box = $("days"); box.scrollLeft = sel.offsetLeft - box.offsetLeft - box.clientWidth / 2 + sel.clientWidth / 2; }
 }
 
 function renderCurve(lvl) {

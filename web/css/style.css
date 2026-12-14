@@ -19,7 +19,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 #app { display: grid; grid-template-columns: 420px 1fr; height: 100vh; }
-#panel { overflow-y: auto; border-right: 1px solid var(--line); background: var(--bg); padding: 18px 20px 24px; }
+#panel { overflow-y: auto; overflow-anchor: none; border-right: 1px solid var(--line); background: var(--bg); padding: 18px 20px 24px; }
 #mapWrap { position: relative; }
 #map { position: absolute; inset: 0; }
 
