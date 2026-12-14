@@ -133,8 +133,15 @@ def edge_levels(edges, coords, inside, dem, fill, transform):
     return edges
 
 
-def assign_people(buildings, tracts, node_xy, node_ids):
-    """Estimate residents at each road node: tract population (CDC/Census) shared across the homes in it."""
+def assign_people(buildings, tracts, node_xy, node_ids, blockgroups=None):
+    """Estimate residents and occupied homes at each road node.
+
+    Tract population (CDC/Census) is shared across the homes OpenStreetMap maps in the tract. When
+    Census block groups are given, each block group's share follows its count of *occupied* housing
+    units (ACS B25002), so areas with many vacant or seasonal homes get fewer residents. Occupancy is
+    only ever used as a block-group total: no individual home is labelled occupied or vacant.
+    Returns (people, homes): dicts of node id -> residents, node id -> occupied homes.
+    """
     from shapely.geometry import Point
     pts, wts = [], []
     for el in buildings["elements"]:
@@ -144,16 +151,26 @@ def assign_people(buildings, tracts, node_xy, node_ids):
         pts.append((el["center"]["lon"], el["center"]["lat"]))
         wts.append(WEIGHT.get(t, 1))
     if not pts:
-        return {}
+        return {}, {}
     import geopandas as gpd
     g = gpd.GeoDataFrame({"w": wts}, geometry=[Point(p) for p in pts], crs="EPSG:4326")
-    g = gpd.sjoin(g, tracts[["FIPS", "pop_in", "geometry"]], how="inner", predicate="within")
-    # pop_in = tract population x share of the tract's land inside the study area; it is then shared
-    # across the homes found there, weighted so an apartment block counts for more than a house.
-    g["people"] = g["pop_in"] * g["w"] / g.groupby("FIPS")["w"].transform("sum")
+    g = gpd.sjoin(g, tracts[["FIPS", "pop_in", "geometry"]], how="inner", predicate="within").drop(columns="index_right")
+    if blockgroups is not None and len(blockgroups):
+        g = gpd.sjoin(g, blockgroups[["BG", "occ_in", "geometry"]], how="left", predicate="within").drop(columns="index_right")
+        # Occupied homes per unit of building weight in each block group, spread over its mapped homes.
+        g["h"] = g["w"] * g["occ_in"].fillna(0) / g.groupby("BG")["w"].transform("sum")
+        g["h"] = g["h"].fillna(0)
+    else:
+        g["h"] = g["w"]
+    # pop_in = tract population x share of the tract's land inside the study area, shared in proportion to h.
+    tot = g.groupby("FIPS")["h"].transform("sum")
+    share = np.where(tot > 0, g["h"] / tot.where(tot > 0, 1), g["w"] / g.groupby("FIPS")["w"].transform("sum"))
+    g["people"] = g["pop_in"] * share
     xs, ys = TO_M.transform(g.geometry.x.values, g.geometry.y.values)
     _, idx = cKDTree(node_xy).query(np.c_[xs, ys])
-    people = {}
-    for i, p in zip(idx, g["people"].values):
-        people[node_ids[i]] = people.get(node_ids[i], 0) + float(p)
-    return people
+    people, homes = {}, {}
+    for i, p, h in zip(idx, g["people"].values, g["h"].values):
+        k = node_ids[i]
+        people[k] = people.get(k, 0) + float(p)
+        homes[k] = homes.get(k, 0) + (float(h) if blockgroups is not None else 0.0)
+    return people, homes

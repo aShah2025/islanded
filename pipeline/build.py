@@ -36,7 +36,7 @@ def image_corners(transform, width, height):
 
 
 def load_tracts(bbox):
-    t = gpd.read_file(f"zip://{ROOT / '.cache/census/tracts.zip'}")
+    t = gpd.read_file(f"zip://{ROOT / '.cache/census/tracts.zip'}").to_crs(4326)
     svi = pd.read_csv(ROOT / ".cache/census/svi.csv", usecols=["FIPS", "E_TOTPOP", "EP_AGE65", "RPL_THEMES"],
                       dtype={"FIPS": str})
     t = t.merge(svi, left_on="GEOID", right_on="FIPS")
@@ -47,6 +47,33 @@ def load_tracts(bbox):
     t["pop_in"] = t["E_TOTPOP"].clip(lower=0) * frac.values
     t["pop"] = t["E_TOTPOP"]
     return t
+
+
+def load_blockgroups(bbox):
+    """Census block groups in the area with ACS 2018-22 housing occupancy (table B25002)."""
+    bg = gpd.read_file(f"zip://{ROOT / '.cache/census/bg.zip'}").to_crs(4326)
+    acs = pd.read_csv(ROOT / ".cache/census/acs_b25002.dat", sep="|", dtype={"GEO_ID": str},
+                      usecols=["GEO_ID", "B25002_E001", "B25002_E002", "B25002_E003"])
+    acs = acs[acs["GEO_ID"].str.startswith("1500000US06")]
+    acs["BG"] = acs["GEO_ID"].str[9:]
+    bg = bg.merge(acs, left_on="GEOID", right_on="BG")
+    bg = bg[bg.intersects(box(*bbox))].copy()
+    bm = bg.to_crs(3857)
+    frac = bm.intersection(gpd.GeoSeries([box(*bbox)], crs=4326).to_crs(3857).iloc[0]).area / bm.area
+    bg["units_in"] = bg["B25002_E001"].clip(lower=0) * frac.values
+    bg["occ_in"] = bg["B25002_E002"].clip(lower=0) * frac.values
+    bg["vac_in"] = bg["B25002_E003"].clip(lower=0) * frac.values
+    return bg
+
+
+def people_and_homes(buildings, bbox, node_xy, ids):
+    tracts = load_tracts(bbox)
+    bgs = load_blockgroups(bbox)
+    people, homes = R.assign_people(buildings, tracts, node_xy, ids, bgs)
+    occ = {"units": int(round(bgs["units_in"].sum())), "occupied": int(round(bgs["occ_in"].sum())),
+           "vacant": int(round(bgs["vac_in"].sum())), "blockgroups": int(len(bgs)),
+           "source": "ACS 2018-22 5-year, table B25002 (block group)"}
+    return tracts, people, homes, occ
 
 
 def build_area(a):
@@ -93,9 +120,9 @@ def build_area(a):
                           names.index(nm), kinds.index(e["kind"]), 1 if e["elevated"] else 0, geom])
 
     node_xy = np.array(TO_M.transform([n[0] for n in nodes], [n[1] for n in nodes])).T
-    tracts = load_tracts(bbox)
-    people = R.assign_people(buildings, tracts, node_xy, ids)
+    tracts, people, homes, occ = people_and_homes(buildings, bbox, node_xy, ids)
     pop = [round(people.get(nd, 0.0), 2) for nd in ids]
+    hom = [round(homes.get(nd, 0.0), 2) for nd in ids]
 
     from scipy.spatial import cKDTree
     tree = cKDTree(node_xy)
@@ -125,7 +152,7 @@ def build_area(a):
         "offsets": TD.scenario_offsets(off_st),
         "recent": TD.recent_offset(off_st),
         "tides": TD.season_series(st, *SEASON),
-        "nodes": nodes, "pop": pop, "edges": out_edges, "names": names, "kinds": kinds, "places": pl,
+        "nodes": nodes, "pop": pop, "homes": hom, "occupancy": occ, "edges": out_edges, "names": names, "kinds": kinds, "places": pl,
         "dem": dem_src,
         "tracts": {"count": int(len(tracts)), "pop_in": int(tracts["pop_in"].sum())},
     }

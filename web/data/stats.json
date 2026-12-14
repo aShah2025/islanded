@@ -10,27 +10,32 @@
   "scenarios": {
    "tide": {
     "levelCm": 222,
-    "cutPop": 191,
+    "cutPop": 178,
+    "cutHomes": 63,
     "blockedKm": 3
    },
    "typical": {
     "levelCm": 225,
-    "cutPop": 626,
+    "cutPop": 614,
+    "cutHomes": 175,
     "blockedKm": 4
    },
    "elnino": {
     "levelCm": 237,
-    "cutPop": 792,
+    "cutPop": 804,
+    "cutHomes": 238,
     "blockedKm": 6.27
    },
    "thisWinter": {
     "levelCm": 255,
-    "cutPop": 1291,
+    "cutPop": 1534,
+    "cutHomes": 544,
     "blockedKm": 11.22
    },
    "storm": {
     "levelCm": 281,
-    "cutPop": 1632,
+    "cutPop": 1958,
+    "cutHomes": 842,
     "blockedKm": 19.61
    }
   },
@@ -44,11 +49,19 @@
     ]
    },
    {
-    "people": 108,
+    "people": 123,
     "metres": 138,
     "raiseCm": 32,
     "names": [
      "East Strawberry Drive"
+    ]
+   },
+   {
+    "people": 222,
+    "metres": 299,
+    "raiseCm": 44,
+    "names": [
+     "Greenwood Cove Drive"
     ]
    },
    {
@@ -66,14 +79,6 @@
     "names": [
      "Seminary Drive"
     ]
-   },
-   {
-    "people": 40,
-    "metres": 121,
-    "raiseCm": 3,
-    "names": [
-     "Sycamore Avenue"
-    ]
    }
   ],
   "events": [
@@ -81,7 +86,7 @@
     "date": "2026-01-03",
     "label": "Jan 3, 2026: king tide + storm",
     "peak": 2.578,
-    "cutPop": 1297,
+    "cutPop": 1545,
     "blockedKm": 12.61,
     "checks": [
      {
@@ -113,7 +118,7 @@
     "date": "2026-11-19",
     "label": "Nov 19, 2026",
     "peak": 2.167,
-    "cutPop": 191,
+    "cutPop": 178,
     "blockedKm": 2.74,
     "checks": [
      {
@@ -129,7 +134,7 @@
     "date": "2026-11-23",
     "label": "Nov 23, 2026",
     "peak": 2.437,
-    "cutPop": 1156,
+    "cutPop": 1383,
     "blockedKm": 8.19,
     "checks": [
      {
@@ -160,33 +165,46 @@
   "scenarios": {
    "tide": {
     "levelCm": 222,
-    "cutPop": 524,
+    "cutPop": 794,
+    "cutHomes": 247,
     "blockedKm": 7.59
    },
    "typical": {
     "levelCm": 225,
-    "cutPop": 524,
+    "cutPop": 794,
+    "cutHomes": 247,
     "blockedKm": 7.83
    },
    "elnino": {
     "levelCm": 237,
-    "cutPop": 2702,
+    "cutPop": 3693,
+    "cutHomes": 1441,
     "blockedKm": 38.48
    },
    "thisWinter": {
     "levelCm": 255,
-    "cutPop": 4094,
+    "cutPop": 4771,
+    "cutHomes": 1871,
     "blockedKm": 53.56
    },
    "storm": {
     "levelCm": 281,
-    "cutPop": 5577,
+    "cutPop": 5792,
+    "cutHomes": 2365,
     "blockedKm": 62.44
    }
   },
   "plan": [
    {
-    "people": 280,
+    "people": 14,
+    "metres": 14,
+    "raiseCm": 19,
+    "names": [
+     "Sausalito Street"
+    ]
+   },
+   {
+    "people": 145,
     "metres": 159,
     "raiseCm": 22,
     "names": [
@@ -195,15 +213,7 @@
     ]
    },
    {
-    "people": 15,
-    "metres": 14,
-    "raiseCm": 19,
-    "names": [
-     "Sausalito Street"
-    ]
-   },
-   {
-    "people": 222,
+    "people": 182,
     "metres": 210,
     "raiseCm": 38,
     "names": [
@@ -212,20 +222,19 @@
     ]
    },
    {
-    "people": 138,
-    "metres": 140,
-    "raiseCm": 22,
+    "people": 38,
+    "metres": 56,
+    "raiseCm": 56,
     "names": [
-     "Golden Hind Passage"
+     "Hickory Avenue"
     ]
    },
    {
-    "people": 201,
-    "metres": 210,
-    "raiseCm": 40,
+    "people": 97,
+    "metres": 184,
+    "raiseCm": 111,
     "names": [
-     "Seawolf Passage",
-     "Golden Hind Passage"
+     "Shoreline Parkway"
     ]
    }
   ],
@@ -234,7 +243,7 @@
     "date": "2026-01-05",
     "label": "Jan 5, 2026: 4th day of flooding",
     "peak": 2.344,
-    "cutPop": 2521,
+    "cutPop": 3525,
     "blockedKm": 37.41,
     "checks": [
      {
@@ -262,7 +271,7 @@
     "date": "2026-11-23",
     "label": "Nov 23, 2026",
     "peak": 2.437,
-    "cutPop": 3041,
+    "cutPop": 3944,
     "blockedKm": 43.37,
     "checks": [
      {

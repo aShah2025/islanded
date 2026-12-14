@@ -3,6 +3,7 @@
 // Area data (from pipeline/build.py):
 //   nodes[i-1] = [lon, lat] for node i; node 0 is OUT, the road network beyond the study area
 //   pop[i-1]   = estimated residents whose nearest road node is i
+//   homes[i-1] = estimated occupied homes there (Census block-group occupancy; optional)
 //   edges[k]   = [a, b, wetCm, blockCm, lengthM, nameIdx, kindIdx, elevated, geometry]
 // All water levels are centimetres above NAVD88.
 
@@ -14,7 +15,9 @@ export function prepare(area) {
   area.edges.forEach((e, k) => { adj[e[E.A]].push(k); adj[e[E.B]].push(k); });
   const pop = new Float64Array(n);
   area.pop.forEach((p, i) => { pop[i + 1] = p; });
-  const m = { ...area, n, adj, popArr: pop };
+  const homes = new Float64Array(n);
+  (area.homes || []).forEach((h, i) => { homes[i + 1] = h; });
+  const m = { ...area, n, adj, popArr: pop, homesArr: homes };
   // Roads that can't reach the wider region even when dry (private loops, gaps in the map)
   // are left out of every count, so a data gap is never reported as a flood.
   m.dryReach = reach(m, () => true, 0);
@@ -47,10 +50,10 @@ export function reach(m, open, start = 0) {
 export function assess(m, levelCm, raised = new Set()) {
   const open = (e, k) => raised.has(k) || !isBlocked(e, levelCm);
   const ok = reach(m, open, 0);
-  let cutPop = 0, cutNodes = 0;
+  let cutPop = 0, cutHomes = 0, cutNodes = 0;
   const cut = new Uint8Array(m.n);
   for (let i = 1; i < m.n; i++) {
-    if (m.dryReach[i] && !ok[i]) { cut[i] = 1; cutPop += m.popArr[i]; cutNodes++; }
+    if (m.dryReach[i] && !ok[i]) { cut[i] = 1; cutPop += m.popArr[i]; cutHomes += m.homesArr[i]; cutNodes++; }
   }
   let blockedKm = 0, wetKm = 0;
   m.edges.forEach((e, k) => {
@@ -58,7 +61,7 @@ export function assess(m, levelCm, raised = new Set()) {
     if (isBlocked(e, levelCm)) blockedKm += e[E.LEN] / 1000;
     else if (isWet(e, levelCm)) wetKm += e[E.LEN] / 1000;
   });
-  return { cut, cutPop, cutNodes, blockedKm, wetKm, reachable: ok };
+  return { cut, cutPop, cutHomes, cutNodes, blockedKm, wetKm, reachable: ok };
 }
 
 // Binary heap for Dijkstra.

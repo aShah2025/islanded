@@ -1,4 +1,5 @@
 import { prepare, assess, raisePlan, route, cutoffLevel, scoreEvent, E } from "./model.js";
+import { gauge, weather, pacific, slotOf } from "./live.js";
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
@@ -9,8 +10,12 @@ const tlabel = (i) => {
 };
 const dlabel = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const ft = (cm) => `${(cm / 30.48).toFixed(1)} ft`;
+const signed = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(Math.round(x))}`;
+const clock = (t) => { const [h, m] = t.slice(11, 16).split(":").map(Number); const ap = h < 12 ? "AM" : "PM"; return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${ap}`; };
+const dayName = (d, today) => d === today ? "today" : new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" });
 
 const SCEN = [
+  { key: "live", name: "Live", desc: "gauge now + 48 h forecast", wide: true },
   { key: "tide", name: "Tide only", desc: "NOAA prediction" },
   { key: "typical", name: "Typical winter", desc: "ENSO-neutral winters" },
   { key: "elnino", name: "Strong El Niño", desc: "avg of 3 strong winters" },
@@ -18,18 +23,33 @@ const SCEN = [
   { key: "storm", name: "El Niño + storm", desc: "1-in-100 hours, El Niño winters", wide: true },
 ];
 
-const S = { area: null, m: null, scen: "thisWinter", day: null, t: 32, event: null, home: null, plan: [], planOn: -1, playing: null };
+const S = { area: null, m: null, scen: "thisWinter", day: null, t: 32, event: null, home: null, plan: [], planOn: -1, playing: null, live: null, wx: null, follow: false, liveErr: null };
+const LIVE_GAUGE_MS = 6 * 60e3, LIVE_WX_MS = 15 * 60e3;
 let map, floodImg = null, floodCanvas, floodCtx, floodOut;
 
 function offsetM(key) {
   const a = S.area;
   if (key === "tide") return 0;
   if (key === "thisWinter") return a.recent.offset;
+  if (key === "live") return S.live ? S.live.residual : a.recent.offset;
   return a.offsets[key];
+}
+// Water level (cm NAVD88) for every 15-minute slot of a day in the current scenario. In Live mode,
+// slots up to now are what the gauge measured; later ones are NOAA's prediction plus the current anomaly.
+function series(day, scen = S.scen) {
+  const base = S.area.tides[day];
+  const off = Math.round(offsetM(scen) * 100);
+  if (scen !== "live" || !S.live) return base.map((v) => v + off);
+  const obs = S.live.obs.get(day);
+  const now = pacific();
+  return base.map((v, i) => {
+    const past = day < now.date || (day === now.date && i <= slotOf(now.h, now.m));
+    return past && obs && obs[i] !== null ? obs[i] : v + off;
+  });
 }
 function level() {
   if (S.event) return Math.round(S.event.peak * 100);
-  return S.area.tides[S.day][S.t] + Math.round(offsetM(S.scen) * 100);
+  return series(S.day)[S.t];
 }
 
 // ---------- map ----------
@@ -128,22 +148,32 @@ function drawFlood(lvl) {
 function renderScenarios() {
   $("scenarios").innerHTML = SCEN.map((s) => {
     const off = Math.round(offsetM(s.key) * 100);
-    return `<button role="radio" aria-checked="${!S.event && S.scen === s.key}" data-k="${s.key}" class="${s.wide ? "wide" : ""}"><strong>${s.name}</strong><span>${off >= 0 ? "+" : ""}${off} cm · ${s.desc}</span></button>`;
+    const live = s.key === "live";
+    return `<button role="radio" aria-checked="${!S.event && S.scen === s.key}" data-k="${s.key}" class="${s.wide ? "wide" : ""}${live ? " liveBtn" : ""}"${live && !S.live ? " disabled" : ""}><strong>${live ? `<i class="dot"></i>` : ""}${s.name}</strong><span>${live && !S.live ? "connecting to NOAA…" : `${off >= 0 ? "+" : ""}${off} cm · ${s.desc}`}</span></button>`;
   }).join("");
-  $("scenarios").querySelectorAll("button").forEach((b) => b.onclick = () => { S.scen = b.dataset.k; S.event = null; dayStatsCache = null; updateAll(); });
+  $("scenarios").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    if (b.dataset.k === "live") return goNow();
+    S.scen = b.dataset.k; S.event = null; S.follow = false; dayStatsCache = null; updateAll();
+  });
   const r = S.area.recent;
+  if (S.scen === "live") {
+    $("scenNote").innerHTML = S.live
+      ? `Up to now: water measured at NOAA gauge ${S.area.station.offset_station}, every 6 minutes. After now: NOAA's tide prediction plus the current anomaly (<b>${signed(S.live.residual * 100)} cm</b>), the standard short-range "persistence" forecast.`
+      : `Live data from NOAA is unavailable right now${S.liveErr ? ` (${S.liveErr})` : ""}; showing "This winter so far" levels instead.`;
+    return;
+  }
   $("scenNote").innerHTML = `Measured at NOAA gauge ${S.area.station.offset_station}: over the last 30 days, water has run <b>${Math.round(r.offset * 100)} cm (${(r.offset / 0.3048).toFixed(1)} ft) above</b> the tide prediction. In past strong El Niño winters it averaged ${Math.round(S.area.offsets.elnino * 100)} cm.`;
 }
 
 let dayStatsCache = null;
 function dayStats() {
   if (dayStatsCache) return dayStatsCache;
-  const off = Math.round(offsetM(S.scen) * 100);
   const out = {};
-  for (const [d, arr] of Object.entries(S.area.tides)) {
+  for (const d of Object.keys(S.area.tides).sort()) {
+    const arr = series(d);
     let mx = -1e9, mi = 0;
     arr.forEach((v, i) => { if (v > mx) { mx = v; mi = i; } });
-    out[d] = { peak: mx + off, peakI: mi, raw: mx };
+    out[d] = { peak: mx, peakI: mi, raw: Math.max(...S.area.tides[d]) };
   }
   // A day "cuts someone off" if its peak level does. Assess only at distinct peaks (cheap).
   for (const d of Object.keys(out)) out[d].cut = assess(S.m, out[d].peak).cutPop;
@@ -161,14 +191,13 @@ function renderDays() {
   const maxCut = Math.max(1, ...Object.values(ds).map((o) => o.cut));
   $("days").innerHTML = Object.entries(ds).map(([d, o]) =>
     `<button role="option" aria-selected="${d === S.day}" data-d="${d}" class="${o.king ? "king" : ""}" style="height:${8 + 46 * (o.peak - lo) / (hi - lo)}px;${o.cut >= 1 ? `background:color-mix(in srgb, #7a2ff0 ${Math.round(25 + 75 * Math.sqrt(o.cut / maxCut))}%, #e9e0fb)` : ""}" title="${dlabel(d)}: peak ${ft(o.peak)} at ${tlabel(o.peakI)}${o.cut >= 1 ? ` · ${fmt(o.cut)} cut off` : ""}"></button>`).join("");
-  $("days").querySelectorAll("button").forEach((b) => b.onclick = () => { S.day = b.dataset.d; S.event = null; S.t = ds[S.day].peakI; updateAll(); });
+  $("days").querySelectorAll("button").forEach((b) => b.onclick = () => { S.day = b.dataset.d; S.event = null; S.follow = false; S.t = ds[S.day].peakI; updateAll(); });
   const sel = $("days").querySelector('[aria-selected="true"]');
   if (sel) sel.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
 function renderCurve(lvl) {
-  const arr = S.area.tides[S.day], off = Math.round(offsetM(S.scen) * 100);
-  const vals = arr.map((v) => v + off);
+  const vals = series(S.day);
   const thr = S.cutLevel ?? null;
   const lo = Math.min(...vals, thr ?? 1e9) - 15, hi = Math.max(...vals, thr ?? -1e9) + 15;
   const y = (v) => 72 - 66 * (v - lo) / (hi - lo);
@@ -193,10 +222,10 @@ function firstCutLevel(m) {
 
 function windowNote() {
   if (S.event) { $("windowNote").textContent = ""; return; }
-  const arr = S.area.tides[S.day], off = Math.round(offsetM(S.scen) * 100);
+  const arr = series(S.day);
   const spans = []; let start = null;
   arr.forEach((v, i) => {
-    const c = S.cutLevel !== null && v + off >= S.cutLevel;
+    const c = S.cutLevel !== null && v >= S.cutLevel;
     if (c && start === null) start = i;
     if ((!c || i === arr.length - 1) && start !== null) { spans.push([start, c ? i : i - 1]); start = null; }
   });
@@ -223,8 +252,10 @@ function renderPlan(lvl) {
 }
 
 function headline(a, lvl) {
-  const when = S.event ? S.event.label : `${dlabel(S.day)}, ${tlabel(S.t)}`;
-  if (a.cutPop >= 1) return `${when}: <em>${fmt(a.cutPop)} people</em> in ${S.area.name} can't drive out.`;
+  const isNow = S.scen === "live" && S.follow && !S.event;
+  const when = S.event ? S.event.label : isNow ? `Right now (${tlabel(S.t)})` : `${dlabel(S.day)}, ${tlabel(S.t)}`;
+  const homes = a.cutHomes >= 1 ? ` (about ${fmt(a.cutHomes)} occupied homes)` : "";
+  if (a.cutPop >= 1) return `${when}: <em>${fmt(a.cutPop)} people</em>${homes} in ${S.area.name} can't drive out.`;
   if (a.blockedKm > 0.05) return `${when}: ${a.blockedKm.toFixed(1)} km of road under water, but every street still has a way out.`;
   return `${when}: roads in ${S.area.name} stay open.`;
 }
@@ -257,13 +288,13 @@ function renderHome(lvl = level()) {
   html += c === null ? `<div>This street stays connected at any water level we model.</div>`
     : `<div>Cut off once water reaches <b>${ft(c)}</b> (${(c / 100).toFixed(2)} m NAVD88)${c - lvl > 0 ? `, ${Math.round(c - lvl)} cm above the current level` : ""}.</div>`;
   if (!S.event && c !== null) {
-    const arr = S.area.tides[S.day], off = Math.round(offsetM(S.scen) * 100);
-    const first = arr.findIndex((v) => v + off >= c);
+    const arr = series(S.day);
+    const first = arr.findIndex((v) => v >= c);
     if (first >= 0) {
-      let last = first; while (last + 1 < arr.length && arr[last + 1] + off >= c) last++;
+      let last = first; while (last + 1 < arr.length && arr[last + 1] >= c) last++;
       html += `<div>On ${dlabel(S.day)}: leave before <b>${tlabel(first)}</b> or wait until <b>${tlabel(last + 1)}</b>.</div>`;
     }
-    const days = Object.entries(S.area.tides).filter(([, a]) => Math.max(...a) + off >= c).length;
+    const days = Object.keys(S.area.tides).filter((d) => Math.max(...series(d)) >= c).length;
     html += `<div class="sub">${days} day${days === 1 ? "" : "s"} this season with a cut-off in this scenario.</div>`;
   }
   // Route to nearest hospital (via the region edge if outside)
@@ -284,6 +315,129 @@ function renderEvents() {
     return `<button data-i="${i}" aria-pressed="${S.event === e}"><b>${e.label}</b> ${tag}<br>Peak ${e.peak.toFixed(2)} m at ${e.peak_time} (NOAA predicted ${e.predicted_peak.toFixed(2)})<br><span class="rep">${e.report}</span>${marks ? `<div class="marks">Model at that peak: ${marks}</div>` : `<div class="marks">Model at that peak: ${sc.blockedKm} km impassable, ${fmt(sc.cutPop)} cut off</div>`}</button>`;
   }).join("");
   $("events").querySelectorAll("button").forEach((b) => b.onclick = () => { const e = evs[+b.dataset.i]; S.event = S.event === e ? null : e; updateAll(); });
+}
+
+// ---------- live ----------
+function nowPos() { const p = pacific(); return { ...p, i: slotOf(p.h, p.m) }; }
+const wc = (t) => Date.parse(`${t.length === 16 ? t : t.slice(0, 16)}:00Z`); // wall-clock string -> comparable ms
+const slotT = (x) => `${x.d}T${String(Math.floor(x.i / 4)).padStart(2, "0")}:${String((x.i % 4) * 15).padStart(2, "0")}`;
+const slotEnd = (x) => x.i === 95 ? `${x.d}T23:59` : slotT({ d: x.d, i: x.i + 1 });
+
+function injectTides() {
+  if (!S.live) return;
+  for (const [d, arr] of S.live.pred) if (!S.area.tides[d] && arr.every((v) => v !== null)) S.area.tides[d] = arr;
+}
+
+function goNow() {
+  if (!S.live) return;
+  const n = nowPos();
+  S.scen = "live"; S.event = null; S.follow = true; dayStatsCache = null;
+  if (S.area.tides[n.date]) { S.day = n.date; S.t = n.i; }
+  updateAll();
+}
+
+// Who gets cut off over the next 48 hours in the live forecast.
+function outlook() {
+  const now = nowPos();
+  const days = Object.keys(S.area.tides).sort().filter((d) => d >= now.date).slice(0, 3);
+  const memo = new Map();
+  const at = (lvl) => { if (!memo.has(lvl)) memo.set(lvl, assess(S.m, lvl)); return memo.get(lvl); };
+  const slots = [];
+  for (const d of days) series(d, "live").forEach((v, i) => { if ((d > now.date || i >= now.i) && slots.length < 192) slots.push({ d, i, v }); });
+  if (!slots.length) return null;
+  let peak = slots[0];
+  for (const x of slots) if (x.v > peak.v) peak = x;
+  const wins = []; let cur = null;
+  for (const x of slots) {
+    const a = at(x.v);
+    if (a.cutPop >= 1) {
+      if (!cur) cur = { from: x, to: x, max: a.cutPop, homes: a.cutHomes };
+      else { cur.to = x; if (a.cutPop > cur.max) { cur.max = a.cutPop; cur.homes = a.cutHomes; } }
+    } else if (cur) { wins.push(cur); cur = null; }
+  }
+  if (cur) wins.push(cur);
+  return { now, peak, wins, peakCut: at(peak.v) };
+}
+
+function renderLive() {
+  const el = $("liveSec");
+  if (!S.live) {
+    el.hidden = false;
+    el.innerHTML = `<div class="liveTop"><i class="dot off"></i><b>LIVE</b> <span>${S.liveErr ? `NOAA gauge unavailable (${S.liveErr}). Retrying every 6 minutes.` : "Connecting to the NOAA tide gauge…"}</span></div>`;
+    return;
+  }
+  const L = S.live, o = outlook();
+  const today = nowPos().date;
+  const lat = L.latest;
+  let html = `<div class="liveTop"><i class="dot"></i><b>LIVE</b> <span>NOAA ${L.station} gauge · <span id="liveAge"></span></span></div>
+    <div class="liveNow"><div class="lv">${lat.v.toFixed(2)} m</div><div class="lvs">water at ${clock(lat.t)}<br><b>${signed(L.residual * 100)} cm</b> vs the tide table</div></div>`;
+  if (o) {
+    const nm = S.area.name;
+    if (o.wins.length) {
+      html += `<div class="liveOut bad">` + o.wins.slice(0, 2).map((w) =>
+        `<div><b>${fmt(w.max)} people</b>${w.homes >= 1 ? ` (≈${fmt(w.homes)} homes)` : ""} cut off ${dayName(w.from.d, today)} <b>${clock(slotT(w.from))}–${clock(slotEnd(w.to))}</b></div>`).join("") +
+        `<div class="sub">forecast for ${nm}, next 48 hours</div></div>`;
+    } else {
+      html += `<div class="liveOut ok"><div><b>No one cut off</b> in the next 48 hours.</div><div class="sub">Highest water ${(o.peak.v / 100).toFixed(2)} m, ${dayName(o.peak.d, today)} ${clock(slotT(o.peak))}${o.peakCut.blockedKm > 0.05 ? `: ${o.peakCut.blockedKm.toFixed(1)} km of road under water` : ""}. Someone here is cut off from ${(S.cutLevel / 100).toFixed(2)} m.</div></div>`;
+    }
+  }
+  const W = S.wx;
+  if (W) {
+    for (const a of W.alerts.slice(0, 3)) {
+      const flood = /flood|surf|tide|storm/i.test(a.event);
+      html += `<div class="alert ${flood ? "flood" : ""}"><b>${a.event}</b>${a.ends ? ` until ${new Date(a.ends).toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" })}` : ""}<span>National Weather Service</span></div>`;
+    }
+    const h0 = W.hourly[0];
+    if (h0) html += `<div class="wx">Now: ${h0.temp}°${h0.unit}, ${h0.text.toLowerCase()} · wind ${h0.dir} ${h0.wind}</div>`;
+    // Rain at high water: drains can't empty into a full bay, which this model doesn't include.
+    const spans = o?.wins.length ? o.wins.map((w) => [slotT(w.from), slotEnd(w.to)]) : o ? [[slotT(o.peak), slotT(o.peak)]] : [];
+    const wet = W.hourly.filter((h) => h.rain >= 50 && spans.some(([a, b]) => wc(h.start) >= wc(a) - 2 * 3600e3 && wc(h.start) <= wc(b) + 2 * 3600e3));
+    if (wet.length) {
+      const top = wet.reduce((x, y) => (y.rain > x.rain ? y : x));
+      html += `<div class="alert rain"><b>Rain at high tide: ${top.rain}% chance ${dayName(top.start.slice(0, 10), today)} ${clock(top.start)}</b><span>Storm drains back up when the bay is full. Islanded models sea water only, so real flooding may be worse than shown.</span></div>`;
+    } else {
+      const maxRain = W.hourly.slice(0, 48).reduce((x, y) => (y.rain > x.rain ? y : x), W.hourly[0]);
+      if (maxRain && maxRain.rain >= 30) html += `<div class="wx">Rain: up to ${maxRain.rain}% chance ${dayName(maxRain.start.slice(0, 10), today)} ${clock(maxRain.start)}, not at high tide.</div>`;
+    }
+  }
+  if (!(S.scen === "live" && S.follow && !S.event)) html += `<button id="goNow" class="nowBtn">Show right now on the map</button>`;
+  el.innerHTML = html;
+  el.hidden = false;
+  const b = $("goNow"); if (b) b.onclick = goNow;
+  tickAge();
+}
+
+function tickAge() {
+  const el = $("liveAge");
+  if (el && S.live) {
+    const min = Math.round((Date.now() - S.live.fetchedAt) / 60e3);
+    el.textContent = min < 1 ? "updated just now" : `updated ${min} min ago`;
+  }
+  // Keep the map on the current 15 minutes while following.
+  if (S.follow && S.scen === "live" && !S.event && S.live) {
+    const n = nowPos();
+    if (S.area.tides[n.date] && (n.date !== S.day || n.i !== S.t)) { S.day = n.date; S.t = n.i; dayStatsCache = null; updateAll(); }
+  }
+}
+
+async function refreshGauge() {
+  try {
+    S.live = await gauge(S.area.station.id);
+    S.liveErr = null;
+    injectTides();
+  } catch (e) {
+    S.liveErr = navigator.onLine === false ? "offline" : "couldn't reach NOAA";
+    console.warn("live gauge", e);
+  }
+  dayStatsCache = null;
+  if (S.follow) { const n = nowPos(); if (S.area.tides[n.date]) { S.day = n.date; S.t = n.i; } }
+  updateAll();
+}
+
+async function refreshWx() {
+  const [w, s, e, n] = S.area.bbox;
+  try { S.wx = await weather((s + n) / 2, (w + e) / 2); } catch (err) { console.warn("weather", err); }
+  renderLive();
 }
 
 function updateAll() {
@@ -310,6 +464,7 @@ function updateAll() {
   renderPlan(lvl);
   renderHome(lvl);
   renderEvents();
+  renderLive();
 }
 
 function updateTimeOnly() {
@@ -342,10 +497,14 @@ async function loadArea(id) {
   const pool = win.length ? win : Object.keys(ds);
   S.day = pool.reduce((b, d) => (ds[d].peak > ds[b].peak ? d : b), pool[0]);
   S.t = ds[S.day].peakI;
+  injectTides();
+  if (S.scen === "live" && S.follow) { const n = nowPos(); if (area.tides[n.date]) { S.day = n.date; S.t = n.i; } }
+  dayStatsCache = null;
   setupLayers();
   await loadFloodImage();
   updateAll();
   history.replaceState(null, "", `#${id}`);
+  if (S.live) refreshWx();
 }
 
 async function main() {
@@ -355,11 +514,11 @@ async function main() {
   const first = index.find((a) => a.id === want)?.id || index[0].id;
   $("areaSel").value = first;
   $("areaSel").onchange = (e) => loadArea(e.target.value);
-  $("time").oninput = (e) => { S.t = +e.target.value; updateTimeOnly(); };
+  $("time").oninput = (e) => { S.t = +e.target.value; S.follow = false; updateTimeOnly(); };
   $("time").onchange = () => updateAll();
   $("play").onclick = () => {
     if (S.playing) { clearInterval(S.playing); S.playing = null; $("play").textContent = "▶"; updateAll(); return; }
-    S.event = null; $("play").textContent = "❚❚";
+    S.event = null; S.follow = false; $("play").textContent = "❚❚";
     S.playing = setInterval(() => { S.t = (S.t + 1) % 96; $("time").value = S.t; updateTimeOnly(); }, 140);
   };
   $("aboutBtn").onclick = () => $("about").showModal();
@@ -375,6 +534,14 @@ async function main() {
     $("statewide").hidden = false;
   }).catch(() => {});
   await loadArea(first);
+  // Go live: the gauge every 6 minutes, the weather every 15, the clock every 30 seconds.
+  await refreshGauge();
+  if (S.live) goNow();
+  refreshWx();
+  setInterval(refreshGauge, LIVE_GAUGE_MS);
+  setInterval(refreshWx, LIVE_WX_MS);
+  setInterval(tickAge, 30e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.live && Date.now() - S.live.fetchedAt > LIVE_GAUGE_MS) refreshGauge(); });
 }
 
 main();
