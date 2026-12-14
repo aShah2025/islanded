@@ -8,28 +8,37 @@ Flood maps show which streets get wet. Emergency planners need a different answe
 
 Islanded answers that for the low-lying shoreline of southern Marin County (Mill Valley, Strawberry, Sausalito, Larkspur and Corte Madera, about 47,000 residents), every 15 minutes through the 2026–27 king tide season, under El Niño and storm scenarios measured from real tide-gauge records. Then it does what a flood map can't: it finds the **fewest metres of road a city would have to raise to keep everyone connected**, ranked by residents reconnected per metre.
 
-It needs no users, sensors or crowdsourcing. Everything runs on public data and works the moment the page loads.
+It needs no users, sensors or crowdsourcing. Everything runs on public data and works the moment the page loads. **It is live:** the app reads NOAA's tide gauge every 6 minutes and the National Weather Service every 15, shows who is cut off right now, and forecasts the next 48 hours.
 
 ## What it found
 
-**1. California's sea level is running a foot high this winter.** Over the 30 days to Dec 12, 2026, water at the San Francisco tide gauge ran **33 cm (1.1 ft) above NOAA's tide predictions** on average. Los Angeles (+34 cm) and San Diego (+37 cm) show the same. NOAA's monthly mean sea level confirms it independently: November 2026 at San Francisco was **31 cm above the 2014–25 November average**, higher than any month of the 1997–98 or 2015–16 El Niños. In those strong El Niño winters, water averaged only 15 cm above prediction.
+**1. California's sea level is running a foot high this winter.** Over the 30 days to Dec 12, 2026, water at the San Francisco tide gauge ran **33 cm (1.1 ft) above NOAA's tide predictions** on average. Los Angeles (+34 cm) and San Diego (+37 cm) show the same. NOAA's monthly mean sea level confirms it independently: November 2026 at San Francisco was **31 cm above the 2014–25 November average**, **the highest monthly sea level in the gauge's record, which goes back to 1854**, above every month of the 1982–83, 1997–98 and 2015–16 El Niños. In those strong El Niño winters, water averaged only 15 cm above prediction.
 
 **2. That turns this month's king tides into a connectivity problem.** At the peak of the Dec 20–27 king tides (Dec 24, 10:30 AM):
 
-| Scenario (added to NOAA's tide prediction) | Water level | Residents cut off | Road impassable |
-|---|---|---|---|
-| NOAA prediction alone | 2.22 m | **715** | 10.6 km |
-| Typical winter (+3 cm) | 2.25 m | 1,150 | 11.8 km |
-| Average strong El Niño (+15 cm) | 2.37 m | 3,494 | 44.8 km |
-| **This winter so far (+33 cm)** | **2.55 m** | **5,385** | **64.8 km** |
-| Strong El Niño + storm hour (+59 cm) | 2.81 m | 7,209 | 82.0 km |
+| Scenario (added to NOAA's tide prediction) | Water level | Residents cut off | Occupied homes | Road impassable |
+|---|---|---|---|---|
+| NOAA prediction alone | 2.22 m | **972** | 310 | 10.6 km |
+| Typical winter (+3 cm) | 2.25 m | 1,408 | 422 | 11.8 km |
+| Average strong El Niño (+15 cm) | 2.37 m | 4,497 | 1,679 | 44.8 km |
+| **This winter so far (+33 cm)** | **2.55 m** | **6,305** | **2,415** | **64.8 km** |
+| Strong El Niño + storm hour (+59 cm) | 2.81 m | 7,750 | 3,207 | 82.0 km |
 
 Of about 47,400 residents in the two mapped areas. "Cut off" means no road from their street to the wider region has less than 15 cm of water on it.
 
-**3. A few hundred metres of road decide who gets stranded.** At the storm scenario, raising **278 m of Gate 6 Road** in Sausalito by 58 cm reconnects about 438 people; **138 m of East Strawberry Drive** by 32 cm reconnects 108; **159 m of Spindrift Passage / Prince Royal Drive** in Corte Madera by 22 cm reconnects 280. The app lists the plan for any water level.
+**3. A few hundred metres of road decide who gets stranded.** At the storm scenario, raising **278 m of Gate 6 Road** in Sausalito by 58 cm reconnects about 438 people; **138 m of East Strawberry Drive** by 32 cm reconnects 123; **210 m of El Camino Drive** in Corte Madera by 38 cm reconnects 182. The app lists the plan for any water level.
 
 All numbers come from [scripts/stats.mjs](scripts/stats.mjs) running the same model as the app.
 
+
+## Live mode
+
+Open the app and it starts on **Live**:
+
+- **Right now:** the water NOAA's San Francisco gauge measured in the last 6 minutes, how far it is running above the tide table, and who is cut off at this moment.
+- **Next 48 hours:** NOAA's tide prediction plus the current anomaly, held constant (the standard short-range "persistence" forecast). The app lists each window when someone is cut off, how many people and homes, and when it ends.
+- **Weather:** active National Weather Service alerts for the area (such as a Coastal Flood Advisory), current conditions, and a warning when heavy rain is forecast at high water, because storm drains can't empty into a full bay and Islanded models sea water only.
+- **Always current:** it re-checks the gauge every 6 minutes and the weather every 15, and moves the map forward every 15 minutes. No keys, no server: the browser calls the public APIs directly.
 
 ## How it works
 
@@ -46,7 +55,7 @@ OpenStreetMap roads ──────────┤──► every road segmen
                               ▼
 NOAA tide predictions ──► water level, every 15 min ──► graph search from the
 NOAA gauge history  ───► + El Niño / storm offsets      edge of the map: who can
-Census / CDC SVI ──────► residents per street            still reach the region?
+Census ACS / CDC SVI ─► residents per street            still reach the region?
                                                               │
                                                               ▼
                                               minimum-raise plan (Dijkstra where
@@ -60,7 +69,7 @@ Census / CDC SVI ──────► residents per street            still rea
    - **Strong El Niño:** mean over 1997–98, 2015–16 and 2023–24
    - **El Niño + storm:** the 99th-percentile hour in those El Niño winters
    - **This winter so far:** the last 30 days of preliminary 6-minute data at the gauge
-4. **Who is cut off.** All road ends that leave the study area join one node, *the region*. At each water level, a graph search from that node over passable roads finds every street that can still get out. Residents on the rest are islanded. Population comes from Census tract counts (via CDC's Social Vulnerability Index file), scaled to the part of the tract inside the area and shared across OpenStreetMap homes, with apartment buildings weighted more than houses.
+4. **Who is cut off.** All road ends that leave the study area join one node, *the region*. At each water level, a graph search from that node over passable roads finds every street that can still get out. Residents on the rest are islanded. Population comes from Census tract counts (via CDC's Social Vulnerability Index file), scaled to the part of the tract inside the area and shared across OpenStreetMap homes, with apartment buildings weighted more than houses. Each Census block group's share follows its count of **occupied** homes (ACS table B25002), so blocks full of vacant or seasonal homes get fewer residents. Occupancy is only used as a block-group total; no single home is ever marked occupied or empty.
 5. **What to fix first.** For a given water level, Dijkstra runs from the region with dry road costing 0 and flooded road costing its length. That gives every cut-off street its cheapest reconnection: the fewest metres of road to raise. Candidates are scored by residents reconnected per metre; the best is taken, and the search repeats. The plan reports how many centimetres each stretch must rise.
 
 The network model ([web/js/model.js](web/js/model.js)) is one file shared by the web app and by [scripts/stats.mjs](scripts/stats.mjs), which produces every number in this README. The pitch and the app can't disagree.
@@ -117,6 +126,9 @@ Publishing only where the model matches reality is the point: a planner can trus
 | Roads, homes, hospitals, fire stations | © OpenStreetMap contributors (ODbL) | network and residents |
 | Tract population | US Census Bureau ACS 2018–22, via CDC/ATSDR SVI 2022 | residents |
 | Tract boundaries | US Census Bureau cartographic boundaries 2022 | residents |
+| Occupied vs vacant homes, block group | US Census Bureau ACS 2018–22, table B25002 (bulk summary file) | residents |
+| Live water level and predictions | NOAA CO-OPS API, San Francisco gauge 9414290, every 6 min | live mode |
+| Alerts and hourly forecast | National Weather Service API (api.weather.gov), every 15 min | live mode |
 | Basemap | OpenFreeMap / OpenMapTiles | map |
 
 ## Run it yourself

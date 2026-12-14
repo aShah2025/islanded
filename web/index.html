@@ -6,7 +6,7 @@
 <title>Islanded: who gets cut off when the king tide comes in</title>
 <meta name="description" content="Islanded predicts which California shoreline neighborhoods get cut off by king tide and El Niño flooding, hour by hour, and which few roads to raise to reconnect them.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -19,6 +19,8 @@
       </div>
       <button id="aboutBtn" class="ghost" aria-haspopup="dialog">How it works</button>
     </header>
+
+    <section id="liveSec" class="live" aria-live="polite" hidden></section>
 
     <p id="statewide" class="statewide" hidden></p>
 
@@ -85,7 +87,7 @@
     </section>
 
     <footer class="foot">
-      Data: USGS 3DEP lidar · NOAA CO-OPS tides · OpenStreetMap · US Census / CDC SVI · ESA WorldCover.
+      Data: USGS 3DEP lidar · NOAA CO-OPS tides (live) · National Weather Service (live) · OpenStreetMap · US Census ACS / CDC SVI · ESA WorldCover.
       <a href="https://github.com/aShah2025/islanded">Source &amp; method</a>
     </footer>
   </aside>
@@ -110,9 +112,11 @@
     <li><strong>Where the sea can reach.</strong> USGS lidar gives ground height every 3 m. For every spot, Islanded computes the lowest water level at which the bay can actually flow there, so a low yard behind a seawall stays dry until the wall is overtopped.</li>
     <li><strong>When roads close.</strong> Every road segment from OpenStreetMap gets the water level at which some point of it is under 15 cm, the depth at which the National Weather Service advises cars not to drive. Bridges are exempt.</li>
     <li><strong>How high the water gets.</strong> NOAA's tide predictions for every 15 minutes of this king tide season, plus how far real water ran above those predictions in past winters, measured from the tide gauge: ENSO-neutral winters, strong El Niño winters (1997–98, 2015–16, 2023–24), and stormy days within them. "This winter" is the last 30 days at the gauge.</li>
-    <li><strong>Who is cut off.</strong> At each water level, a graph search from the edge of the map finds every street that can still reach the wider region. Residents on the rest are islanded. Population is Census/CDC tract counts shared across homes.</li>
+    <li><strong>Who is cut off.</strong> At each water level, a graph search from the edge of the map finds every street that can still reach the wider region. Residents on the rest are islanded. Population is Census/CDC tract counts, shared across homes in proportion to each Census block group's count of <em>occupied</em> homes (American Community Survey), so blocks with many vacant or seasonal homes get fewer residents. Occupancy is only used as a block total: Islanded never marks any single home as occupied or empty.</li>
     <li><strong>What to fix.</strong> A shortest-path search where dry road is free and flooded road costs its length finds the fewest metres of road to raise to reconnect each island. The plan takes the best people-per-metre fix first, then repeats.</li>
   </ol>
+  <h3>Live mode</h3>
+  <p>The app checks NOAA's San Francisco tide gauge every 6 minutes. Up to now, the map shows the water the gauge actually measured. For the next 48 hours it adds the current gap between measured and predicted water to NOAA's tide prediction (a "persistence" forecast, the standard short-range method), and shows who would be cut off and when. Alerts and the hourly forecast come from the National Weather Service every 15 minutes; when heavy rain lines up with high water, Islanded warns that flooding may be worse than it shows.</p>
   <h3>What it can't tell you</h3>
   <ul>
     <li>Rain and storm drains backing up are not modelled: this is the sea alone. Real floods with heavy rain will be worse.</li>
@@ -123,6 +127,6 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=6"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

@@ -24,7 +24,7 @@ for (const info of index) {
   for (const [k, off] of Object.entries(scen)) {
     const lvl = peak.level + Math.round(off * 100);
     const a = assess(m, lvl);
-    row.scenarios[k] = { levelCm: lvl, cutPop: Math.round(a.cutPop), blockedKm: +a.blockedKm.toFixed(2) };
+    row.scenarios[k] = { levelCm: lvl, cutPop: Math.round(a.cutPop), cutHomes: Math.round(a.cutHomes), blockedKm: +a.blockedKm.toFixed(2) };
   }
   const lvl = row.scenarios.storm.levelCm;
   const plan = raisePlan(m, lvl, 5);
@@ -33,7 +33,7 @@ for (const info of index) {
   row.events = (area.events || []).map((ev) => scoreEvent(m, area, ev));
   out.push(row);
   console.log(`\n${row.name} (${row.region}) residents≈${row.residents} peak ${row.peakDate} ${row.peakTime} tide ${row.peakTideCm} cm`);
-  for (const [k, s] of Object.entries(row.scenarios)) console.log(`  ${k.padEnd(11)} level ${s.levelCm} cm  cut off ${s.cutPop}  roads under ${s.blockedKm} km`);
+  for (const [k, s] of Object.entries(row.scenarios)) console.log(`  ${k.padEnd(11)} level ${s.levelCm} cm  cut off ${s.cutPop} (${s.cutHomes} homes)  roads under ${s.blockedKm} km`);
   row.plan.forEach((p, i) => console.log(`  fix ${i + 1}: raise ${p.metres} m by ${p.raiseCm} cm -> reconnect ${p.people} (${p.names.join(", ")})`));
   row.events.forEach((e) => console.log(`  event ${e.date} peak ${e.peak} m: ${e.verdict} | cut ${e.cutPop}, ${e.blockedKm} km | ${e.checks.map((c) => `${c.road}:${c.hit ? "✓" : "✗"}`).join(" ")}`));
 }
