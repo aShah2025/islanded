@@ -96,7 +96,14 @@ if (!ONLY.length || cards.some(([c]) => ONLY.includes(c))) {
 }
 
 // ---------- the app ----------
-const appScenes = ["live", "tide", "winter", "fix", "address", "replay"];
+const appScenes = ["live", "statewide", "tide", "winter", "fix", "address", "replay"];
+// Southern Marin totals for captions, from the same stats file as the README.
+const STATS = JSON.parse((await import("node:fs")).readFileSync(path.join(HERE, "../web/data/stats.json"), "utf8"));
+const SM = STATS.filter((r) => r.id === "marin" || r.id === "larkspur");
+const smSum = (k) => SM.reduce((t, r) => t + r.scenarios[k].cutPop, 0);
+const AREAS_IDX = JSON.parse((await import("node:fs")).readFileSync(path.join(HERE, "../web/data/areas.json"), "utf8"));
+const nLow = AREAS_IDX.filter((a) => a.tier === "low").length;
+const marinOffset = Math.round(STATS.find((r) => r.id === "marin").scenarios.thisWinter.levelCm - STATS.find((r) => r.id === "marin").scenarios.tide.levelCm);
 if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
   await send("Page.navigate", { url: `${APP}#marin` });
   await waitFor(`!!window.__V && !!window.__V.S.live && /m$/.test(document.getElementById("kLevel").textContent)`);
@@ -169,10 +176,31 @@ if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
     await settle();
   });
 
+  // 1b. Statewide: fly out to all of California.
+  let sw = {};
+  await scene("statewide", 10.5, async () => {
+    await waitFor(`!!window.__V.S.state`);
+    await hl("#liveSec", false);
+    await ev(`(() => { const d = document.getElementById("stDetails"); if (d) d.open = true; __V.S.stateOpen = true; return true; })()`);
+    sw.from = await ev(`(() => { const m = __V.map(), c = m.getCenter(); return [c.lng, c.lat, m.getZoom()]; })()`);
+    sw.to = await ev(`(() => { const c = __V.map().cameraForBounds([[-124.6, 32.4], [-116.6, 42.0]], { padding: 40 }); return [c.center.lng, c.center.lat, c.zoom]; })()`);
+    sw.y0 = 0; sw.y1 = await panelTarget("#stateSec", 12);
+  }, async (t) => {
+    const k = ease((t - 0.4) / 3.6);
+    await cam([lerp(sw.from[0], sw.to[0], k), lerp(sw.from[1], sw.to[1], k)], lerp(sw.from[2], sw.to[2], k));
+    await scrollPanel(lerp(sw.y0, sw.y1, ease((t - 0.6) / 1.4)));
+    await hl("#stateSec", t > 1.8 && t < 10.3);
+    await capAt(t, [
+      [0.3, 5.0, `<div class="k r">● Live · statewide</div>28 shorelines, Crescent City to Imperial Beach<small>15 NOAA tide gauges read every 6 minutes: who is cut off now, and who will be in the next 48 hours.</small>`],
+      [5.2, 10.3, `<div class="k">How far to trust it</div>Every area is checked three ways<small>Real road closures, an ordinary-high-tide test, and this fall's measured peak. ${nLow} areas fail, and the app says why: tide gates, levees and seawalls the lidar can't see.</small>`],
+    ]);
+    await settle();
+  });
+
   // 2. Dec 24 king tide, NOAA prediction only: the water comes in.
   const DAY = "2026-12-24", T0 = 28, T1 = 42;
   await scene("tide", 11.5, async () => {
-    await hl("#liveSec", false);
+    await hl("#liveSec", false); await hl("#stateSec", false);
     await ev(`(() => { const S = __V.S; S.scen = "tide"; S.follow = false; S.event = null; S.home = null; S.day = "${DAY}"; S.t = ${T0}; __V.resetDays(); __V.updateAll(); return true; })()`);
     await scrollPanel(await panelTarget(".hero", 12));
   }, async (t) => {
@@ -205,8 +233,8 @@ if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
     await hl(".hero", t > 2.2 && t < 8.3);
     await cam([-122.513, 37.877], lerp(14.05, 13.6, ease((t - 2.2) / 4)));
     await capAt(t, [
-      [0.3, 2.3, `<div class="k">This winter</div>Now add what the gauge has measured<small>+33 cm above the tide tables, on average, for the past month.</small>`],
-      [2.6, 8.2, `<div class="k">Same tide, this winter's water</div>${fmt(before)} → ${fmt(after || before)} people cut off here<small>${homes ? `About ${homes} occupied homes. ` : ""}Across southern Marin: 972 → 6,305 residents.</small>`],
+      [0.3, 2.3, `<div class="k">This winter</div>Now add what the gauge has measured<small>+${marinOffset} cm above the tide tables, on average, for the past month.</small>`],
+      [2.6, 8.2, `<div class="k">Same tide, this winter's water</div>${fmt(before)} → ${fmt(after || before)} people cut off here<small>${homes ? `About ${homes} occupied homes. ` : ""}Across southern Marin: ${smSum("tide").toLocaleString("en-US")} → ${smSum("thisWinter").toLocaleString("en-US")} residents.</small>`],
     ]);
     await settle();
   });
