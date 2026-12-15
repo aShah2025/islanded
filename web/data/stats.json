@@ -4,7 +4,7 @@
   "name": "Richardson Bay shore",
   "region": "Mill Valley, Strawberry & Sausalito",
   "group": "North Bay",
-  "residents": 21977,
+  "residents": 21525,
   "homes": 10463,
   "station": {
    "id": "9414290",
@@ -18,38 +18,38 @@
   "scenarios": {
    "tide": {
     "levelCm": 222,
-    "cutPop": 178,
+    "cutPop": 152,
     "cutHomes": 63,
     "blockedKm": 3
    },
    "typical": {
     "levelCm": 225,
-    "cutPop": 614,
+    "cutPop": 439,
     "cutHomes": 175,
     "blockedKm": 4
    },
    "elnino": {
     "levelCm": 237,
-    "cutPop": 804,
+    "cutPop": 593,
     "cutHomes": 238,
     "blockedKm": 6.27
    },
    "thisWinter": {
     "levelCm": 254,
-    "cutPop": 1529,
+    "cutPop": 1230,
     "cutHomes": 542,
     "blockedKm": 10.97
    },
    "storm": {
     "levelCm": 281,
-    "cutPop": 1958,
+    "cutPop": 1647,
     "cutHomes": 842,
     "blockedKm": 19.61
    }
   },
   "plan": [
    {
-    "people": 438,
+    "people": 281,
     "metres": 278,
     "raiseCm": 58,
     "names": [
@@ -73,19 +73,19 @@
     ]
    },
    {
-    "people": 224,
-    "metres": 309,
-    "raiseCm": 51,
-    "names": [
-     "Coloma Street"
-    ]
-   },
-   {
     "people": 41,
     "metres": 86,
     "raiseCm": 11,
     "names": [
      "Seminary Drive"
+    ]
+   },
+   {
+    "people": 143,
+    "metres": 309,
+    "raiseCm": 51,
+    "names": [
+     "Coloma Street"
     ]
    }
   ],
@@ -94,7 +94,7 @@
     "date": "2026-01-03",
     "label": "Jan 3, 2026: king tide + storm",
     "peak": 2.578,
-    "cutPop": 1545,
+    "cutPop": 1246,
     "blockedKm": 12.61,
     "checks": [
      {
@@ -126,7 +126,7 @@
     "date": "2026-11-19",
     "label": "Nov 19, 2026",
     "peak": 2.167,
-    "cutPop": 178,
+    "cutPop": 152,
     "blockedKm": 2.74,
     "checks": [
      {
@@ -142,7 +142,7 @@
     "date": "2026-11-23",
     "label": "Nov 23, 2026",
     "peak": 2.437,
-    "cutPop": 1383,
+    "cutPop": 1091,
     "blockedKm": 8.19,
     "checks": [
      {
@@ -169,7 +169,7 @@
   "recentPeak": {
    "cm": 253,
    "at": "2026-11-24 10:06",
-   "cutPop": 1527,
+   "cutPop": 1228,
    "blockedKm": 10.6
   },
   "tier": "validated",
@@ -185,7 +185,7 @@
   "name": "Larkspur & Corte Madera",
   "region": "Corte Madera Creek",
   "group": "North Bay",
-  "residents": 25450,
+  "residents": 24127,
   "homes": 10191,
   "station": {
    "id": "9414290",
@@ -366,7 +366,7 @@
   "name": "Embarcadero & Mission Bay",
   "region": "San Francisco",
   "group": "San Francisco & Peninsula",
-  "residents": 67126,
+  "residents": 66592,
   "homes": 34158,
   "station": {
    "id": "9414290",
@@ -452,7 +452,7 @@
   "name": "Alameda & Bay Farm Island",
   "region": "Alameda",
   "group": "East Bay",
-  "residents": 102939,
+  "residents": 100529,
   "homes": 37002,
   "station": {
    "id": "9414750",
@@ -490,21 +490,12 @@
    },
    "storm": {
     "levelCm": 290,
-    "cutPop": 4191,
+    "cutPop": 3630,
     "cutHomes": 1197,
     "blockedKm": 43.53
    }
   },
   "plan": [
-   {
-    "people": 480,
-    "metres": 311,
-    "raiseCm": 21,
-    "names": [
-     "Harbor Bay Parkway",
-     "Doolittle Drive"
-    ]
-   },
    {
     "people": 125,
     "metres": 128,
@@ -539,6 +530,14 @@
      "Capella Lane",
      "Jost Lane"
     ]
+   },
+   {
+    "people": 41,
+    "metres": 66,
+    "raiseCm": 59,
+    "names": [
+     "Camanoe Lane"
+    ]
    }
   ],
   "events": [
@@ -546,7 +545,7 @@
     "date": "2026-01-03",
     "label": "Jan 3, 2026: king tide + storm",
     "peak": 2.735,
-    "cutPop": 2900,
+    "cutPop": 2408,
     "blockedKm": 31.83,
     "checks": [
      {
@@ -562,7 +561,7 @@
     "date": "2026-11-24",
     "label": "Nov 24, 2026",
     "peak": 2.668,
-    "cutPop": 2120,
+    "cutPop": 2108,
     "blockedKm": 27.04,
     "checks": [],
     "verdict": "false alarm"
@@ -576,7 +575,7 @@
   "recentPeak": {
    "cm": 267,
    "at": "2026-11-25 11:06",
-   "cutPop": 2120,
+   "cutPop": 2108,
    "blockedKm": 27
   },
   "tier": "low",
@@ -1044,7 +1043,7 @@
   "name": "Bel Marin Keys & Hamilton",
   "region": "Novato",
   "group": "North Bay",
-  "residents": 10371,
+  "residents": 10227,
   "homes": 4137,
   "station": {
    "id": "9414863",
@@ -1319,7 +1318,7 @@
   "name": "East Oakland shoreline",
   "region": "Oakland",
   "group": "East Bay",
-  "residents": 34204,
+  "residents": 34120,
   "homes": 10415,
   "station": {
    "id": "9414750",
@@ -1430,7 +1429,7 @@
   "name": "San Leandro & Hayward shoreline",
   "region": "San Leandro",
   "group": "East Bay",
-  "residents": 34286,
+  "residents": 33352,
   "homes": 11103,
   "station": {
    "id": "9414750",
@@ -1468,14 +1467,14 @@
    },
    "storm": {
     "levelCm": 290,
-    "cutPop": 15,
+    "cutPop": 5,
     "cutHomes": 1,
     "blockedKm": 0.45
    }
   },
   "plan": [
    {
-    "people": 15,
+    "people": 5,
     "metres": 446,
     "raiseCm": 7,
     "names": [
@@ -1618,7 +1617,7 @@
   "name": "Foster City & San Mateo shore",
   "region": "Foster City",
   "group": "San Francisco & Peninsula",
-  "residents": 50069,
+  "residents": 49897,
   "homes": 19084,
   "station": {
    "id": "9414523",
@@ -1632,31 +1631,31 @@
   "scenarios": {
    "tide": {
     "levelCm": 257,
-    "cutPop": 45321,
+    "cutPop": 45248,
     "cutHomes": 17137,
     "blockedKm": 210.33
    },
    "typical": {
     "levelCm": 261,
-    "cutPop": 45321,
+    "cutPop": 45248,
     "cutHomes": 17137,
     "blockedKm": 210.59
    },
    "elnino": {
     "levelCm": 270,
-    "cutPop": 45409,
+    "cutPop": 45331,
     "cutHomes": 17156,
     "blockedKm": 213.44
    },
    "thisWinter": {
     "levelCm": 287,
-    "cutPop": 47030,
+    "cutPop": 46912,
     "cutHomes": 17880,
     "blockedKm": 231.93
    },
    "storm": {
     "levelCm": 310,
-    "cutPop": 48049,
+    "cutPop": 47930,
     "cutHomes": 18214,
     "blockedKm": 252.17
    }
@@ -1671,17 +1670,24 @@
     ]
    },
    {
-    "people": 327,
-    "metres": 367,
+    "people": 437,
+    "metres": 515,
     "raiseCm": 134,
     "names": [
-     "Dale Avenue",
      "Shoreview Avenue",
      "Byron Avenue"
     ]
    },
    {
-    "people": 546,
+    "people": 85,
+    "metres": 49,
+    "raiseCm": 134,
+    "names": [
+     "Dale Avenue"
+    ]
+   },
+   {
+    "people": 512,
     "metres": 295,
     "raiseCm": 134,
     "names": [
@@ -1690,20 +1696,11 @@
     ]
    },
    {
-    "people": 461,
-    "metres": 396,
+    "people": 237,
+    "metres": 199,
     "raiseCm": 134,
     "names": [
      "Shoreview Avenue"
-    ]
-   },
-   {
-    "people": 445,
-    "metres": 696,
-    "raiseCm": 131,
-    "names": [
-     "Casa de Campo Way",
-     "La Selva Street"
     ]
    }
   ],
@@ -1711,16 +1708,16 @@
   "ordinary": {
    "levelCm": 213,
    "blockedKm": 63.14,
-   "cutPop": 13576
+   "cutPop": 13506
   },
   "recentPeak": {
    "cm": 291,
    "at": "2026-11-25 11:48",
-   "cutPop": 47796,
+   "cutPop": 47678,
    "blockedKm": 243.5
   },
   "tier": "low",
-  "issue": "On an ordinary high tide (2.13 m, reached most days) the model closes 63.1 km of road and cuts off 13,576 people. That doesn't happen here, so the lidar is likely missing seawalls, bulkheads or tide gates.",
+  "issue": "On an ordinary high tide (2.13 m, reached most days) the model closes 63.1 km of road and cuts off 13,506 people. That doesn't happen here, so the lidar is likely missing seawalls, bulkheads or tide gates.",
   "validation": {
    "hits": 0,
    "roads": 0,
@@ -1732,7 +1729,7 @@
   "name": "Redwood Shores & Redwood City",
   "region": "Redwood City",
   "group": "South Bay",
-  "residents": 18526,
+  "residents": 18258,
   "homes": 6577,
   "station": {
    "id": "9414523",
@@ -1746,31 +1743,31 @@
   "scenarios": {
    "tide": {
     "levelCm": 257,
-    "cutPop": 4488,
+    "cutPop": 4221,
     "cutHomes": 1465,
     "blockedKm": 52.97
    },
    "typical": {
     "levelCm": 261,
-    "cutPop": 4600,
+    "cutPop": 4333,
     "cutHomes": 1502,
     "blockedKm": 53.13
    },
    "elnino": {
     "levelCm": 270,
-    "cutPop": 4634,
+    "cutPop": 4367,
     "cutHomes": 1514,
     "blockedKm": 55.01
    },
    "thisWinter": {
     "levelCm": 287,
-    "cutPop": 5020,
+    "cutPop": 4753,
     "cutHomes": 1654,
     "blockedKm": 59.8
    },
    "storm": {
     "levelCm": 310,
-    "cutPop": 7169,
+    "cutPop": 6901,
     "cutHomes": 2376,
     "blockedKm": 64.52
    }
@@ -1825,16 +1822,16 @@
   "ordinary": {
    "levelCm": 213,
    "blockedKm": 48.17,
-   "cutPop": 4464
+   "cutPop": 4196
   },
   "recentPeak": {
    "cm": 291,
    "at": "2026-11-25 11:48",
-   "cutPop": 6981,
+   "cutPop": 6714,
    "blockedKm": 61.6
   },
   "tier": "low",
-  "issue": "On an ordinary high tide (2.13 m, reached most days) the model closes 48.2 km of road and cuts off 4,464 people. That doesn't happen here, so the lidar is likely missing seawalls, bulkheads or tide gates.",
+  "issue": "On an ordinary high tide (2.13 m, reached most days) the model closes 48.2 km of road and cuts off 4,196 people. That doesn't happen here, so the lidar is likely missing seawalls, bulkheads or tide gates.",
   "validation": {
    "hits": 0,
    "roads": 0,
@@ -1961,7 +1958,7 @@
   "name": "Alviso & North San Jose",
   "region": "San Jose",
   "group": "South Bay",
-  "residents": 14860,
+  "residents": 14069,
   "homes": 4977,
   "station": {
    "id": "9414523",
@@ -2060,6 +2057,108 @@
   }
  },
  {
+  "id": "mosslanding",
+  "name": "Moss Landing & Elkhorn Slough mouth",
+  "region": "Moss Landing",
+  "group": "Central Coast",
+  "residents": 455,
+  "homes": 74,
+  "station": {
+   "id": "9413450",
+   "name": "Monterey",
+   "offset_station": "9413450"
+  },
+  "mhhwCm": 171,
+  "peakDate": "2026-12-23",
+  "peakTime": "08:30",
+  "peakTideCm": 218,
+  "scenarios": {
+   "tide": {
+    "levelCm": 218,
+    "cutPop": 84,
+    "cutHomes": 14,
+    "blockedKm": 1.25
+   },
+   "typical": {
+    "levelCm": 221,
+    "cutPop": 84,
+    "cutHomes": 14,
+    "blockedKm": 1.25
+   },
+   "elnino": {
+    "levelCm": 230,
+    "cutPop": 84,
+    "cutHomes": 14,
+    "blockedKm": 2.04
+   },
+   "thisWinter": {
+    "levelCm": 250,
+    "cutPop": 84,
+    "cutHomes": 14,
+    "blockedKm": 3.43
+   },
+   "storm": {
+    "levelCm": 260,
+    "cutPop": 84,
+    "cutHomes": 14,
+    "blockedKm": 4.94
+   }
+  },
+  "plan": [
+   {
+    "people": 39,
+    "metres": 253,
+    "raiseCm": 43,
+    "names": [
+     "Moss Landing Road"
+    ]
+   },
+   {
+    "people": 9,
+    "metres": 150,
+    "raiseCm": 35,
+    "names": [
+     "Sandholdt Road"
+    ]
+   },
+   {
+    "people": 33,
+    "metres": 632,
+    "raiseCm": 31,
+    "names": [
+     "Sandholdt Road"
+    ]
+   },
+   {
+    "people": 3,
+    "metres": 71,
+    "raiseCm": 1,
+    "names": [
+     "Clam Way"
+    ]
+   }
+  ],
+  "events": [],
+  "ordinary": {
+   "levelCm": 171,
+   "blockedKm": 0,
+   "cutPop": 0
+  },
+  "recentPeak": {
+   "cm": 249,
+   "at": "2026-11-25 09:48",
+   "cutPop": 84,
+   "blockedKm": 3.4
+  },
+  "tier": "modelled",
+  "issue": null,
+  "validation": {
+   "hits": 0,
+   "roads": 0,
+   "events": 0
+  }
+ },
+ {
   "id": "santacruz",
   "name": "Santa Cruz Beach Flats & harbor",
   "region": "Santa Cruz",
@@ -2133,7 +2232,7 @@
   "name": "Santa Barbara waterfront",
   "region": "Santa Barbara",
   "group": "Southern California",
-  "residents": 26769,
+  "residents": 26764,
   "homes": 10773,
   "station": {
    "id": "9411340",
@@ -2202,7 +2301,7 @@
   "name": "Oxnard Shores, Hollywood Beach & Silver Strand",
   "region": "Oxnard",
   "group": "Southern California",
-  "residents": 22760,
+  "residents": 21877,
   "homes": 7530,
   "station": {
    "id": "9411340",
@@ -2280,7 +2379,7 @@
   "name": "Venice canals & Marina del Rey",
   "region": "Los Angeles",
   "group": "Southern California",
-  "residents": 55922,
+  "residents": 55324,
   "homes": 29385,
   "station": {
    "id": "9410840",
@@ -2345,11 +2444,80 @@
   }
  },
  {
+  "id": "longbeach",
+  "name": "Downtown Long Beach & the shoreline",
+  "region": "Long Beach",
+  "group": "Southern California",
+  "residents": 111443,
+  "homes": 49090,
+  "station": {
+   "id": "9410678",
+   "name": "Long Beach",
+   "offset_station": "9410660"
+  },
+  "mhhwCm": 157,
+  "peakDate": "2026-12-24",
+  "peakTime": "08:30",
+  "peakTideCm": 210,
+  "scenarios": {
+   "tide": {
+    "levelCm": 210,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 1.78
+   },
+   "typical": {
+    "levelCm": 214,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 1.78
+   },
+   "elnino": {
+    "levelCm": 222,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 1.78
+   },
+   "thisWinter": {
+    "levelCm": 244,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 1.78
+   },
+   "storm": {
+    "levelCm": 243,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 1.78
+   }
+  },
+  "plan": [],
+  "events": [],
+  "ordinary": {
+   "levelCm": 157,
+   "blockedKm": 1.78,
+   "cutPop": 0
+  },
+  "recentPeak": {
+   "cm": 239,
+   "at": "2026-10-27 09:54",
+   "cutPop": 0,
+   "blockedKm": 1.8
+  },
+  "tier": "low",
+  "issue": "On an ordinary high tide (1.57 m, reached most days) the model closes 1.8 km of road. That doesn't happen here, so the lidar is likely missing seawalls, bulkheads or tide gates.",
+  "validation": {
+   "hits": 0,
+   "roads": 0,
+   "events": 0
+  }
+ },
+ {
   "id": "naples",
   "name": "Naples & Belmont Shore",
   "region": "Long Beach",
   "group": "Southern California",
-  "residents": 28570,
+  "residents": 28492,
   "homes": 14359,
   "station": {
    "id": "9410678",
@@ -2459,7 +2627,7 @@
   "name": "Seal Beach, Sunset Beach & Huntington Harbour",
   "region": "Seal Beach",
   "group": "Southern California",
-  "residents": 30711,
+  "residents": 30434,
   "homes": 13729,
   "station": {
    "id": "9410678",
@@ -2567,11 +2735,80 @@
   }
  },
  {
+  "id": "huntington",
+  "name": "Huntington Beach lowlands",
+  "region": "Huntington Beach",
+  "group": "Southern California",
+  "residents": 38960,
+  "homes": 15608,
+  "station": {
+   "id": "9410660",
+   "name": "Los Angeles",
+   "offset_station": "9410660"
+  },
+  "mhhwCm": 163,
+  "peakDate": "2026-12-24",
+  "peakTime": "08:15",
+  "peakTideCm": 216,
+  "scenarios": {
+   "tide": {
+    "levelCm": 216,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 0
+   },
+   "typical": {
+    "levelCm": 220,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 0
+   },
+   "elnino": {
+    "levelCm": 228,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 0
+   },
+   "thisWinter": {
+    "levelCm": 250,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 0
+   },
+   "storm": {
+    "levelCm": 249,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 0
+   }
+  },
+  "plan": [],
+  "events": [],
+  "ordinary": {
+   "levelCm": 163,
+   "blockedKm": 0,
+   "cutPop": 0
+  },
+  "recentPeak": {
+   "cm": 244,
+   "at": "2026-10-27 09:48",
+   "cutPop": 0,
+   "blockedKm": 0
+  },
+  "tier": "modelled",
+  "issue": null,
+  "validation": {
+   "hits": 0,
+   "roads": 0,
+   "events": 0
+  }
+ },
+ {
   "id": "balboa",
   "name": "Balboa Island & Newport",
   "region": "Newport Beach",
   "group": "Southern California",
-  "residents": 22579,
+  "residents": 21843,
   "homes": 9550,
   "station": {
    "id": "9410660",
@@ -2681,7 +2918,7 @@
   "name": "Mission Beach & Mission Bay",
   "region": "San Diego",
   "group": "Southern California",
-  "residents": 21559,
+  "residents": 21500,
   "homes": 11610,
   "station": {
    "id": "9410230",
@@ -2789,11 +3026,80 @@
   }
  },
  {
+  "id": "coronado",
+  "name": "Coronado",
+  "region": "Coronado",
+  "group": "Southern California",
+  "residents": 15126,
+  "homes": 5898,
+  "station": {
+   "id": "9410170",
+   "name": "San Diego",
+   "offset_station": "9410170"
+  },
+  "mhhwCm": 163,
+  "peakDate": "2026-12-24",
+  "peakTime": "08:30",
+  "peakTideCm": 217,
+  "scenarios": {
+   "tide": {
+    "levelCm": 217,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 0
+   },
+   "typical": {
+    "levelCm": 224,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 0
+   },
+   "elnino": {
+    "levelCm": 231,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 0
+   },
+   "thisWinter": {
+    "levelCm": 254,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 0
+   },
+   "storm": {
+    "levelCm": 251,
+    "cutPop": 0,
+    "cutHomes": 0,
+    "blockedKm": 0
+   }
+  },
+  "plan": [],
+  "events": [],
+  "ordinary": {
+   "levelCm": 163,
+   "blockedKm": 0,
+   "cutPop": 0
+  },
+  "recentPeak": {
+   "cm": 251,
+   "at": "2026-11-25 08:42",
+   "cutPop": 0,
+   "blockedKm": 0
+  },
+  "tier": "modelled",
+  "issue": null,
+  "validation": {
+   "hits": 0,
+   "roads": 0,
+   "events": 0
+  }
+ },
+ {
   "id": "imperialbeach",
   "name": "Imperial Beach",
   "region": "Imperial Beach",
   "group": "Southern California",
-  "residents": 26160,
+  "residents": 25952,
   "homes": 9666,
   "station": {
    "id": "9410170",

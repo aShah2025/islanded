@@ -30,6 +30,11 @@ TO_M = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True)
 
 def overpass(name, query):
     path = CACHE / f"{name}.json"
+    qpath = CACHE / f"{name}.query"
+    # The query (with its bounding box) is saved beside the cache, so a cached file from a different box,
+    # e.g. an area that was renamed or moved, is fetched again instead of silently reused.
+    if path.exists() and qpath.exists() and qpath.read_text() != query:
+        path.unlink()
     if path.exists():
         try:
             return json.loads(path.read_text())
@@ -47,6 +52,7 @@ def overpass(name, query):
                     data = None
                 if data is not None and "elements" in data:
                     path.write_text(r.text)
+                    qpath.write_text(query)
                     return data
         except requests.RequestException:
             pass
@@ -164,7 +170,8 @@ def assign_people(buildings, tracts, node_xy, node_ids, blockgroups=None):
         return {}, {}
     import geopandas as gpd
     g = gpd.GeoDataFrame({"w": wts}, geometry=[Point(p) for p in pts], crs="EPSG:4326")
-    g = gpd.sjoin(g, tracts[["FIPS", "pop_in", "geometry"]], how="inner", predicate="within").drop(columns="index_right")
+    cols = ["FIPS", "pop_in", "geometry"] + (["per_home"] if "per_home" in tracts else [])
+    g = gpd.sjoin(g, tracts[cols], how="inner", predicate="within").drop(columns="index_right")
     if blockgroups is not None and len(blockgroups):
         g = gpd.sjoin(g, blockgroups[["BG", "occ_in", "geometry"]], how="left", predicate="within").drop(columns="index_right")
         # Occupied homes per unit of building weight in each block group, spread over its mapped homes.
@@ -176,6 +183,12 @@ def assign_people(buildings, tracts, node_xy, node_ids, blockgroups=None):
     tot = g.groupby("FIPS")["h"].transform("sum")
     share = np.where(tot > 0, g["h"] / tot.where(tot > 0, 1), g["w"] / g.groupby("FIPS")["w"].transform("sum"))
     g["people"] = g["pop_in"] * share
+    if blockgroups is not None and "per_home" in g:
+        # Sharing a tract's people by land area can put a big rural tract's population into a few
+        # homes (Moss Landing). Never place more than 1.5x the tract's own people per occupied home.
+        cap = g.groupby("FIPS")["h"].transform("sum") * g["per_home"] * 1.5
+        put = g.groupby("FIPS")["people"].transform("sum")
+        g["people"] = np.where(cap.notna() & (put > cap), g["people"] * cap / put.where(put > 0, 1), g["people"])
     xs, ys = TO_M.transform(g.geometry.x.values, g.geometry.y.values)
     _, idx = cKDTree(node_xy).query(np.c_[xs, ys])
     people, homes = {}, {}

@@ -277,6 +277,20 @@
   "station_name": "Redwood City"
  },
  {
+  "id": "mosslanding",
+  "name": "Moss Landing & Elkhorn Slough mouth",
+  "region": "Moss Landing",
+  "group": "Central Coast",
+  "bbox": [
+   -121.8,
+   36.785,
+   -121.77,
+   36.83
+  ],
+  "station": "9413450",
+  "station_name": "Monterey"
+ },
+ {
   "id": "santacruz",
   "name": "Santa Cruz Beach Flats & harbor",
   "region": "Santa Cruz",
@@ -333,6 +347,20 @@
   "station_name": "Santa Monica"
  },
  {
+  "id": "longbeach",
+  "name": "Downtown Long Beach & the shoreline",
+  "region": "Long Beach",
+  "group": "Southern California",
+  "bbox": [
+   -118.215,
+   33.755,
+   -118.15,
+   33.785
+  ],
+  "station": "9410678",
+  "station_name": "Long Beach"
+ },
+ {
   "id": "naples",
   "name": "Naples & Belmont Shore",
   "region": "Long Beach",
@@ -363,6 +391,20 @@
   ],
   "station": "9410678",
   "station_name": "Long Beach"
+ },
+ {
+  "id": "huntington",
+  "name": "Huntington Beach lowlands",
+  "region": "Huntington Beach",
+  "group": "Southern California",
+  "bbox": [
+   -118.0,
+   33.628,
+   -117.945,
+   33.668
+  ],
+  "station": "9410660",
+  "station_name": "Los Angeles"
  },
  {
   "id": "balboa",
@@ -400,6 +442,20 @@
   "issue_sources": [
    "https://www.kpbs.org/news/environment/2026/11/26/thanksgiving-king-tide-paired-with-big-waves-produce-limited-flooding-in-san-diego"
   ]
+ },
+ {
+  "id": "coronado",
+  "name": "Coronado",
+  "region": "Coronado",
+  "group": "Southern California",
+  "bbox": [
+   -117.2,
+   32.67,
+   -117.15,
+   32.705
+  ],
+  "station": "9410170",
+  "station_name": "San Diego"
  },
  {
   "id": "imperialbeach",
