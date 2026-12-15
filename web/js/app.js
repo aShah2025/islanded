@@ -1,5 +1,9 @@
 import { prepare, assess, raisePlan, route, cutoffLevel, scoreEvent, E } from "./model.js";
 import { gauge, weather, pacific, slotOf } from "./live.js";
+import { statewideLive } from "./statewide.js";
+
+const GROUP_ORDER = ["North Coast", "North Bay", "East Bay", "San Francisco & Peninsula", "South Bay", "Central Coast", "Southern California"];
+const CA_BOUNDS = [[-124.6, 32.4], [-116.6, 42.0]];
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
@@ -23,7 +27,7 @@ const SCEN = [
   { key: "storm", name: "El Niño + storm", desc: "1-in-100 hours, El Niño winters", wide: true },
 ];
 
-const S = { area: null, m: null, scen: "thisWinter", day: null, t: 32, event: null, home: null, plan: [], planOn: -1, playing: null, live: null, wx: null, follow: false, liveErr: null };
+const S = { area: null, m: null, scen: "thisWinter", day: null, t: 32, event: null, home: null, plan: [], planOn: -1, playing: null, live: null, wx: null, follow: false, liveErr: null, index: [], state: null, firstLoad: true };
 const LIVE_GAUGE_MS = 6 * 60e3, LIVE_WX_MS = 15 * 60e3;
 let map, floodImg = null, floodCanvas, floodCtx, floodOut;
 
@@ -441,6 +445,86 @@ async function refreshWx() {
   renderLive();
 }
 
+// ---------- statewide ----------
+function renderTier() {
+  const a = S.index.find((x) => x.id === S.area.id), el = $("tierNote");
+  if (!a) { el.hidden = true; return; }
+  el.className = `tier t-${a.tier}`;
+  el.innerHTML = a.tier === "validated"
+    ? `<b>Validated.</b> On real flood days it caught ${a.validation.hits} of ${a.validation.roads} reported road closures.`
+    : a.tier === "modelled"
+      ? `<b>Modelled.</b> Passes the ordinary-tide test (nothing closes on a normal daily high tide), but not yet checked against reported closures.`
+      : `<b>Low confidence.</b> ${a.issue} Left out of statewide totals.`;
+  el.hidden = false;
+}
+
+function renderState() {
+  const el = $("stateSec"), idx = S.index;
+  if (!idx.length) return;
+  const today = nowPos().date;
+  const counted = idx.filter((a) => a.tier !== "low");
+  const pop = counted.reduce((t, a) => t + a.residents, 0);
+  const kingNow = counted.reduce((t, a) => t + a.peak.thisWinter.cutPop, 0);
+  const kingTide = counted.reduce((t, a) => t + a.peak.tide.cutPop, 0);
+  let html = `<div class="stTop"><b>California</b><span>${idx.length} shorelines · ${new Set(idx.map((a) => a.station)).size} NOAA gauges</span><button id="stateMapBtn" class="ghost">Statewide map</button></div>`;
+  const L = S.state;
+  if (L) {
+    const rows = L.rows.filter((r) => r.live && r.tier !== "low");
+    const nowCut = rows.reduce((t, r) => t + r.live.nowCut, 0);
+    const soon = rows.filter((r) => r.live.maxCut >= 1).sort((a, b) => b.live.maxCut - a.live.maxCut);
+    html += `<div class="stLive"><i class="dot"></i><div><b>${nowCut >= 1 ? `${fmt(nowCut)} people cut off right now` : "No one cut off right now"}</b> across ${rows.length} live shorelines.` +
+      (soon.length
+        ? ` Next 48 hours: <b>${soon.length} shoreline${soon.length > 1 ? "s" : ""}</b> with people cut off; worst is ${soon[0].name}, ${fmt(soon[0].live.maxCut)} people ${dayName(soon[0].live.maxAt.d, today)} ${clock(slotT(soon[0].live.maxAt))}.`
+        : " No cut-offs forecast in the next 48 hours.") + `</div></div>`;
+  } else {
+    html += `<div class="stLive"><i class="dot off"></i><div>Reading ${new Set(idx.map((a) => a.station)).size} NOAA tide gauges…</div></div>`;
+  }
+  html += `<div class="stKing">At this month's king tides (Dec 20–27), if water keeps running as high as it has this winter: <b>${fmt(kingNow)} residents cut off</b> across ${counted.length} mapped shorelines (${fmt(pop)} residents), vs ${fmt(kingTide)} on NOAA's tide tables alone.</div>`;
+  const live = new Map((L?.rows || []).map((r) => [r.id, r.live]));
+  const sorted = [...idx].sort((a, b) => (a.tier === "low") - (b.tier === "low") || (live.get(b.id)?.maxCut || 0) - (live.get(a.id)?.maxCut || 0) || GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
+  html += `<details id="stDetails"${S.stateOpen ? " open" : ""}><summary>All ${idx.length} shorelines, live</summary><ol class="stList">` + sorted.map((a) => {
+    const lv = live.get(a.id);
+    const v = a.tier === "low" ? "low confidence" : !lv ? "–" : lv.maxCut >= 1 ? `<b>${fmt(lv.maxCut)}</b> cut off ${dayName(lv.maxAt.d, today)}` : "clear 48 h";
+    return `<li data-id="${a.id}" class="${a.id === S.area?.id ? "on" : ""}"><i class="tb t-${a.tier}" title="${a.tier}"></i><span class="n">${a.name}<small>${a.region}</small></span><span class="v">${v}</span></li>`;
+  }).join("") + `</ol></details>`;
+  el.innerHTML = html; el.hidden = false;
+  $("stDetails").ontoggle = (e) => { S.stateOpen = e.target.open; };
+  $("stateMapBtn").onclick = () => map.fitBounds(CA_BOUNDS, { padding: 30, duration: 1200 });
+  el.querySelectorAll(".stList li").forEach((li) => li.onclick = () => chooseArea(li.dataset.id));
+  const src = map.getSource("areas");
+  if (src) src.setData(areaPoints());
+}
+
+function areaPoints() {
+  const live = new Map((S.state?.rows || []).map((r) => [r.id, r.live]));
+  return { type: "FeatureCollection", features: S.index.map((a) => ({ type: "Feature", geometry: { type: "Point", coordinates: a.center },
+    properties: { id: a.id, name: a.name, tier: a.tier, cut: a.tier === "low" ? 0 : live.get(a.id)?.maxCut || 0 } })) };
+}
+
+function setupAreaMarkers() {
+  map.addSource("areas", { type: "geojson", data: areaPoints() });
+  map.addLayer({ id: "areas", type: "circle", source: "areas", maxzoom: 11.5, paint: {
+    "circle-color": ["match", ["get", "tier"], "validated", "#0e9f6e", "modelled", "#0b5cd5", "#9aa6b8"],
+    "circle-radius": ["+", 6, ["*", 1.2, ["sqrt", ["get", "cut"]]]],
+    "circle-opacity": 0.85, "circle-stroke-width": 2, "circle-stroke-color": "#fff" } });
+  map.addLayer({ id: "areas-label", type: "symbol", source: "areas", minzoom: 6.5, maxzoom: 11.5,
+    layout: { "text-field": ["get", "name"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-font": ["Noto Sans Regular"] },
+    paint: { "text-color": "#0f1b2d", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
+  map.on("click", "areas", (e) => chooseArea(e.features[0].properties.id));
+  map.on("mouseenter", "areas", () => { map.getCanvas().style.cursor = "pointer"; });
+  map.on("mouseleave", "areas", () => { map.getCanvas().style.cursor = ""; });
+}
+
+function chooseArea(id) {
+  $("areaSel").value = id;
+  loadArea(id);
+}
+
+async function refreshState() {
+  try { S.state = await statewideLive(S.index); } catch (e) { console.warn("statewide", e); }
+  renderState();
+}
+
 function updateAll() {
   const lvl = level();
   const a = assess(S.m, lvl);
@@ -503,14 +587,27 @@ async function loadArea(id) {
   dayStatsCache = null;
   setupLayers();
   await loadFloodImage();
+  const [w, s, e, n] = area.bbox;
+  map.fitBounds([[w, s], [e, n]], { padding: 10, duration: S.firstLoad ? 0 : 1500 });
+  S.firstLoad = false;
+  renderTier();
   updateAll();
+  renderState();
   history.replaceState(null, "", `#${id}`);
+  if (S.live && S.live.stationId !== area.station.id) await refreshGauge();
   if (S.live) refreshWx();
 }
 
 async function main() {
   const [index] = await Promise.all([fetch("data/areas.json").then((r) => r.json()), initMap()]);
-  $("areaSel").innerHTML = index.map((a) => `<option value="${a.id}">${a.name} · ${a.region}</option>`).join("");
+  S.index = index;
+  $("areaSel").innerHTML = GROUP_ORDER.filter((g) => index.some((a) => a.group === g)).map((g) => `<optgroup label="${g}">` +
+    index.filter((a) => a.group === g).map((a) => `<option value="${a.id}">${a.name} · ${a.region}${a.tier === "low" ? " (low confidence)" : ""}</option>`).join("") +
+    `</optgroup>`).join("");
+  setupAreaMarkers();
+  const low = index.filter((a) => a.tier === "low");
+  $("held").innerHTML = low.map((x) => `<li><b>${x.name}</b> (${x.region}): ${x.issue}</li>`).join("");
+  $("heldSec").hidden = !low.length;
   const want = location.hash.slice(1);
   const first = index.find((a) => a.id === want)?.id || index[0].id;
   $("areaSel").value = first;
@@ -523,23 +620,14 @@ async function main() {
     S.playing = setInterval(() => { S.t = (S.t + 1) % 96; $("time").value = S.t; updateTimeOnly(); }, 140);
   };
   $("aboutBtn").onclick = () => $("about").showModal();
-  fetch("data/held_back.json").then((r) => r.json()).then((h) => {
-    $("held").innerHTML = h.map((x) => `<li><b>${x.name}</b> (${x.region}): ${x.why}</li>`).join("");
-    $("heldSec").hidden = !h.length;
-  }).catch(() => {});
-  fetch("data/stats.json").then((r) => r.json()).then((st) => {
-    if (st.length < 2) return;
-    const sum = (k) => st.reduce((t, r) => t + r.scenarios[k].cutPop, 0);
-    const now = sum("thisWinter"), tide = sum("tide");
-    $("statewide").innerHTML = `At the peak of the <b>Dec 20–27 king tides</b>, if water keeps running as high as it has this winter, <b>${fmt(now)} residents</b> of southern Marin's shoreline can't drive out, vs ${fmt(tide)} on NOAA's tide prediction alone.`;
-    $("statewide").hidden = false;
-  }).catch(() => {});
   await loadArea(first);
   // Go live: the gauge every 6 minutes, the weather every 15, the clock every 30 seconds.
   await refreshGauge();
   if (S.live) goNow();
   refreshWx();
+  refreshState();
   setInterval(refreshGauge, LIVE_GAUGE_MS);
+  setInterval(refreshState, LIVE_GAUGE_MS);
   setInterval(refreshWx, LIVE_WX_MS);
   setInterval(tickAge, 30e3);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && S.live && Date.now() - S.live.fetchedAt > LIVE_GAUGE_MS) refreshGauge(); });

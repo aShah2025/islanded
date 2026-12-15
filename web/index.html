@@ -6,7 +6,7 @@
 <title>Islanded: who gets cut off when the king tide comes in</title>
 <meta name="description" content="Islanded predicts which California shoreline neighborhoods get cut off by king tide and El Niño flooding, hour by hour, and which few roads to raise to reconnect them.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 <div id="app">
@@ -22,12 +22,13 @@
 
     <section id="liveSec" class="live" aria-live="polite" hidden></section>
 
-    <p id="statewide" class="statewide" hidden></p>
+    <section id="stateSec" class="state" aria-live="polite" hidden></section>
 
     <label class="field">
       <span class="label">Neighborhood</span>
       <select id="areaSel" aria-label="Neighborhood"></select>
     </label>
+    <div id="tierNote" class="tier" hidden></div>
 
     <section class="hero" aria-live="polite">
       <p id="headline" class="headline">Loading…</p>
@@ -81,8 +82,8 @@
     </section>
 
     <section id="heldSec" hidden>
-      <h2>Tested, not published yet</h2>
-      <p class="note">Places where the model didn't match what happened. They stay off the map until the missing data is added.</p>
+      <h2>Low-confidence areas</h2>
+      <p class="note">Places where the model failed a check: real reported flooding, or the ordinary-tide test (it closed roads on a normal daily high tide, which means it is missing walls or gates). Shown with the reason and left out of statewide totals.</p>
       <ul id="held" class="held"></ul>
     </section>
 
@@ -115,6 +116,13 @@
     <li><strong>Who is cut off.</strong> At each water level, a graph search from the edge of the map finds every street that can still reach the wider region. Residents on the rest are islanded. Population is Census/CDC tract counts, shared across homes in proportion to each Census block group's count of <em>occupied</em> homes (American Community Survey), so blocks with many vacant or seasonal homes get fewer residents. Occupancy is only used as a block total: Islanded never marks any single home as occupied or empty.</li>
     <li><strong>What to fix.</strong> A shortest-path search where dry road is free and flooded road costs its length finds the fewest metres of road to raise to reconnect each island. The plan takes the best people-per-metre fix first, then repeats.</li>
   </ol>
+  <h3>Statewide, and how far to trust each area</h3>
+  <p>Islanded maps California's king-tide hotspots from Crescent City to Imperial Beach, each on its nearest NOAA tide gauge. Every area gets a confidence label:</p>
+  <ul>
+    <li><strong>Validated</strong>: checked against real reported road closures on past flood days, and caught most of them.</li>
+    <li><strong>Modelled</strong>: passes the <em>ordinary-tide test</em>. On a normal daily high tide (mean higher high water) real streets don't close, and the model doesn't close them either. Not yet checked against closure reports.</li>
+    <li><strong>Low confidence</strong>: failed a real-world check, or closed roads on an ordinary high tide, which means the lidar is missing seawalls, bulkheads or tide gates. Shown with the reason, and left out of statewide totals.</li>
+  </ul>
   <h3>Live mode</h3>
   <p>The app checks NOAA's San Francisco tide gauge every 6 minutes. Up to now, the map shows the water the gauge actually measured. For the next 48 hours it adds the current gap between measured and predicted water to NOAA's tide prediction (a "persistence" forecast, the standard short-range method), and shows who would be cut off and when. Alerts and the hourly forecast come from the National Weather Service every 15 minutes; when heavy rain lines up with high water, Islanded warns that flooding may be worse than it shows.</p>
   <h3>What it can't tell you</h3>
@@ -127,6 +135,6 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=8"></script>
+<script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>

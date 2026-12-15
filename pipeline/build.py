@@ -82,18 +82,29 @@ def build_area(a):
     transform, width, height = T.mercator_grid(bbox)
     print(f"  grid {width}x{height}")
     dem, dem_max, dem_src = T.elevation(bbox, transform, width, height)
-    sea, sea_src = T.open_water(bbox, transform, width, height, dem_max)
+    # Water thresholds follow local mean sea level (0.75 m NAVD88 at Long Beach to 1.05 m in the
+    # Carquinez Strait); they were set at San Francisco, where MSL is 0.97 m.
+    msl = TD.msl_navd(a["station"])
+    sea, sea_src = T.open_water(bbox, transform, width, height, dem_max, low_below=msl - 0.47)
     dem_src["water"] = sea_src
     # A 10 m water pixel can overlap a seawall: only seed water where the lidar ground is actually low.
-    sea &= np.isnan(dem_max) | (dem_max < 1.0)
+    sea &= np.isnan(dem_max) | (dem_max < msl + 0.03)
     print(f"  dem coverage 1m={dem_src['lidar_1m_coverage']} lidar={dem_src['lidar_coverage']} tiles={len(dem_src['usgs_1m_tiles'])}, sea cells {int(sea.sum())}")
-    barrier, n_int = T.close_interior_drainage(dem, dem_max, sea)
+    barrier, n_int = T.close_interior_drainage(dem, dem_max, sea, below=msl + 0.23)
+    dem_src["msl_navd"] = msl
     dem_src["interior_drainage_cells"] = n_int
     fill = T.fill_levels(barrier, sea)
+    if a.get("exclude"):
+        # Parts of the map that belong to a neighbouring area: never shown as flooded here.
+        inv = ~transform
+        for x0, y0, x1, y1 in a["exclude"]:
+            (mx0, my1), (mx1, my0) = TO_M.transform(x0, y1), TO_M.transform(x1, y0)
+            c0, r0 = inv * (mx0, my1); c1, r1 = inv * (mx1, my0)
+            fill[max(0, int(r0)):max(0, int(r1) + 1), max(0, int(c0)):max(0, int(c1) + 1)] = np.inf
     T.encode_png(dem, fill, OUT / f"{a['id']}.png")
 
     roads, places, buildings = R.fetch(a)
-    coords, edges, inside = R.build_graph(roads, bbox)
+    coords, edges, inside = R.build_graph(roads, bbox, a.get("exclude", ()))
     edges = R.edge_levels(edges, coords, inside, dem, fill, transform)
 
     # Node table: index 0 is OUT (every road end outside the study area).
@@ -169,18 +180,26 @@ def build_area(a):
     return {"id": a["id"], "name": a["name"], "region": a["region"], "bbox": bbox}
 
 
+META_KEYS = ("id", "name", "region", "group", "bbox", "station", "station_name", "known_issue", "issue_sources")
+
+
 if __name__ == "__main__":
-    want = set(sys.argv[1:])
-    index_path = OUT / "areas.json"
-    index = json.loads(index_path.read_text()) if index_path.exists() else []
+    # .venv/bin/python pipeline/build.py [--force] [area ...]
+    # Areas build independently (several processes can run at once); scripts/stats.mjs then writes
+    # the index (areas.json) from areas_meta.json and whichever area files exist.
+    import traceback
+    args = sys.argv[1:]
+    force = "--force" in args
+    want = {x for x in args if not x.startswith("--")}
+    (OUT / "areas_meta.json").write_text(json.dumps([{k: a[k] for k in META_KEYS if k in a} for a in AREAS], indent=1))
     for a in AREAS:
         if want and a["id"] not in want:
             continue
-        info = build_area(a)
-        index = [i for i in index if i["id"] != info["id"]] + [info]
-    order = [a["id"] for a in AREAS]
-    index = [i for i in index if i["id"] in order]
-    index.sort(key=lambda i: order.index(i["id"]))
-    index_path.write_text(json.dumps(index, indent=1))
-    from areas import HELD_BACK
-    (OUT / "held_back.json").write_text(json.dumps([{k: h[k] for k in ("id", "name", "region", "why")} for h in HELD_BACK], indent=1))
+        if not force and (OUT / f"{a['id']}.json").exists() and (OUT / f"{a['id']}.png").exists():
+            print(f"skip {a['id']} (built)")
+            continue
+        try:
+            build_area(a)
+        except Exception:
+            print(f"FAILED {a['id']}")
+            traceback.print_exc()

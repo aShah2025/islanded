@@ -150,3 +150,29 @@ dialog li { margin-bottom: 6px; }
 .nowBtn:hover { background: #eef4ff; }
 .seg button.liveBtn strong { display: flex; align-items: center; gap: 6px; }
 .seg button:disabled { opacity: 0.6; }
+
+/* ---------- statewide ---------- */
+.state { border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin: 0 0 14px; font-size: 12.5px; line-height: 1.45; background: #fbfcfe; }
+.stTop { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.stTop b { font-size: 14px; }
+.stTop span { color: var(--ink-3); font-size: 11.5px; flex: 1; }
+.stTop .ghost { padding: 4px 8px; font-size: 11.5px; }
+.stLive { display: flex; gap: 8px; align-items: flex-start; }
+.stLive .dot { margin-top: 5px; }
+.stKing { margin-top: 7px; padding: 8px 10px; border-radius: 8px; background: #f3edff; color: #3b1a80; }
+.stKing b { color: #24104f; }
+.state details { margin-top: 8px; }
+.state summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 12px; }
+.stList { list-style: none; margin: 6px 0 0; padding: 0; max-height: 260px; overflow-y: auto; border-top: 1px solid var(--line); }
+.stList li { display: flex; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.stList li:hover, .stList li.on { background: #eef4ff; }
+.stList .n { flex: 1; font-weight: 600; font-size: 12px; }
+.stList .n small { display: block; font-weight: 400; color: var(--ink-3); font-size: 11px; }
+.stList .v { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; text-align: right; }
+.stList .v b { color: #5b1fd1; }
+.tb { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.t-validated.tb { background: #0e9f6e; } .t-modelled.tb { background: #0b5cd5; } .t-low.tb { background: #9aa6b8; }
+.tier { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; }
+.tier.t-validated { background: #ecfdf3; color: #054f31; }
+.tier.t-modelled { background: #eef4ff; color: #123a7a; }
+.tier.t-low { background: #fff8eb; color: #6b4300; }

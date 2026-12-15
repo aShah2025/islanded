@@ -31,18 +31,26 @@ TO_M = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True)
 def overpass(name, query):
     path = CACHE / f"{name}.json"
     if path.exists():
-        return json.loads(path.read_text())
-    for attempt in range(6):
+        try:
+            return json.loads(path.read_text())
+        except ValueError:
+            path.unlink()  # an error page cached by an older version: fetch again
+    for attempt in range(10):
         url = OVERPASS[attempt % len(OVERPASS)]
         try:
             r = requests.post(url, data={"data": query}, timeout=300,
                               headers={"User-Agent": "islanded-hackathon/0.1"})
             if r.status_code == 200:
-                path.write_text(r.text)
-                return r.json()
+                try:
+                    data = r.json()  # Overpass can answer 200 with an HTML error page
+                except ValueError:
+                    data = None
+                if data is not None and "elements" in data:
+                    path.write_text(r.text)
+                    return data
         except requests.RequestException:
             pass
-        time.sleep(10 * (attempt + 1))
+        time.sleep(min(90, 15 * (attempt + 1)))
     raise RuntimeError(f"Overpass failed for {name}")
 
 
@@ -70,8 +78,9 @@ out center tags;""")
     return roads, places, buildings
 
 
-def build_graph(roads, bbox):
-    """Split OSM ways at intersections. Nodes outside bbox merge into one node, OUT = the wider region."""
+def build_graph(roads, bbox, exclude=()):
+    """Split OSM ways at intersections. Nodes outside bbox merge into one node, OUT = the wider region.
+    `exclude` boxes (west, south, east, north) inside the bbox belong to a neighbouring area and count as outside."""
     w, s, e, n = bbox
     coords = {el["id"]: (el["lon"], el["lat"]) for el in roads["elements"] if el["type"] == "node"}
     ways = [el for el in roads["elements"] if el["type"] == "way"]
@@ -79,7 +88,8 @@ def build_graph(roads, bbox):
     for way in ways:
         for i, nd in enumerate(way["nodes"]):
             use[nd] = use.get(nd, 0) + (2 if i in (0, len(way["nodes"]) - 1) else 1)
-    inside = lambda nd: w <= coords[nd][0] <= e and s <= coords[nd][1] <= n
+    inside = lambda nd: (w <= coords[nd][0] <= e and s <= coords[nd][1] <= n and
+                         not any(x0 <= coords[nd][0] <= x1 and y0 <= coords[nd][1] <= y1 for x0, y0, x1, y1 in exclude))
     edges = []
     for way in ways:
         tags = way.get("tags", {})

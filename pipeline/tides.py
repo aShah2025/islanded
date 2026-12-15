@@ -119,3 +119,18 @@ def season_series(station, start, end):
         if len(grp) == 96:
             days[str(day)] = [int(round(v * 100)) for v in grp.values]
     return days
+
+
+def msl_navd(station):
+    """Mean sea level at the gauge, in metres above NAVD88 (NOAA tidal datums, current epoch)."""
+    path = CACHE / f"datums_{station}.json"
+    if path.exists():
+        d = json.loads(path.read_text())
+    else:
+        r = requests.get(f"https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/{station}/datums.json",
+                         params={"units": "metric"}, timeout=60)
+        r.raise_for_status()
+        d = r.json()
+        path.write_text(json.dumps(d))
+    v = {x["name"]: x["value"] for x in d.get("datums", []) if x.get("value") is not None}
+    return round(v["MSL"] - v["NAVD88"], 3)

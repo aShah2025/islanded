@@ -8,10 +8,17 @@ const NWS = "https://api.weather.gov";
 const TZ = "America/Los_Angeles";
 
 const coops = (p) => `${COOPS}?${new URLSearchParams({ datum: "NAVD", units: "metric", time_zone: "lst_ldt", format: "json", application: "islanded", ...p })}`;
-async function json(url, opts) {
-  const r = await fetch(url, opts);
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
-  return r.json();
+async function json(url, opts = {}, ms = 20000) {
+  // A slow or hung API answer must not hold up the page: give up after `ms`.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(url, { ...opts, signal: ctl.signal });
+    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    return await r.json();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Pacific wall-clock parts of a Date. */
@@ -62,6 +69,7 @@ export async function gauge(station) {
   if (r.length < 3) r = res(30);
   const residual = r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0;
   return {
+    stationId: station,
     station: o.metadata?.name || station,
     latest: { ...latest, pred: predAt.get(latest.t) ?? null },
     residual,

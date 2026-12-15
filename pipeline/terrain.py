@@ -162,7 +162,7 @@ def _edge_connected(mask):
     return np.isin(labels, edge[edge > 0])
 
 
-def open_water(bbox, transform, width, height, dem_max=None):
+def open_water(bbox, transform, width, height, dem_max=None, low_below=0.5):
     """Permanent water from ESA WorldCover 10 m (class 80), kept only where it connects to the map edge.
 
     Requiring a link to the edge keeps out freshwater ponds and lagoons behind gates, which the sea
@@ -170,7 +170,7 @@ def open_water(bbox, transform, width, height, dem_max=None):
     """
     # Lidar: hydro-flattened water and tidal channels sit well below mean sea level (~0.9-1.0 m NAVD88
     # on this coast). Ground under 0.5 m that links to the map edge is open water.
-    low = np.zeros((height, width), bool) if dem_max is None else (np.isnan(dem_max) | (dem_max < 0.5))
+    low = np.zeros((height, width), bool) if dem_max is None else (np.isnan(dem_max) | (dem_max < low_below))
     try:
         items = _retry(lambda: list(_catalog().search(collections=["esa-worldcover"], bbox=bbox).items()), tries=2)
         items.sort(key=lambda i: i.properties.get("esa_worldcover:product_version", ""), reverse=True)
