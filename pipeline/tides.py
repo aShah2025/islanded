@@ -97,9 +97,14 @@ def scenario_offsets(station):
     }
 
 
-def recent_offset(station, days=30):
-    """Mean observed-minus-predicted over the last `days` days: how high this winter is running."""
-    end = dt.date.today() - dt.timedelta(days=1)
+# "This winter so far" uses one fixed, published window for every area (30 days to Dec 13, 2026), so
+# the scenario and the write-up stay reproducible. The live view uses the latest hour's residual instead.
+RECENT_END = dt.date(2026, 12, 13)
+
+
+def recent_offset(station, days=30, end=None):
+    """Mean observed-minus-predicted over `days` days ending `end`: how high this winter is running."""
+    end = end or RECENT_END
     start = end - dt.timedelta(days=days - 1)
     d = _get({"product": "water_level", "station": station, "datum": "NAVD", "time_zone": "gmt",
               "begin_date": start.strftime("%Y%m%d"), "end_date": end.strftime("%Y%m%d")})

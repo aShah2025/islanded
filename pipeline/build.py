@@ -46,6 +46,12 @@ def load_tracts(bbox):
     frac = tm.intersection(gpd.GeoSeries([box(*bbox)], crs=4326).to_crs(3857).iloc[0]).area / tm.area
     t["pop_in"] = t["E_TOTPOP"].clip(lower=0) * frac.values
     t["pop"] = t["E_TOTPOP"]
+    # Occupied homes in the whole tract (ACS B25002), for the tract's people per occupied home.
+    acs = pd.read_csv(ROOT / ".cache/census/acs_b25002.dat", sep="|", dtype={"GEO_ID": str},
+                      usecols=["GEO_ID", "B25002_E002"])
+    acs = acs[acs["GEO_ID"].str.startswith("1500000US06")]
+    occ = acs.assign(T=acs["GEO_ID"].str[9:20]).groupby("T")["B25002_E002"].sum()
+    t["per_home"] = t["E_TOTPOP"] / t["GEOID"].map(occ).where(lambda v: v > 0)
     return t
 
 

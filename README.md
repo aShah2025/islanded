@@ -6,7 +6,7 @@ Live app: https://islanded.vercel.app (mirror: https://ashah2025.github.io/islan
 
 Flood maps show which streets get wet. Emergency planners need a different answer: **can every household still drive out?** A neighborhood can have dry streets and still be an island, because the one road that connects it to the rest of the city is underwater.
 
-Islanded answers that for **28 king-tide hotspots along California's coast, from Crescent City to Imperial Beach** (about 840,000 residents), each on its nearest of 15 NOAA tide gauges, every 15 minutes through the 2026–27 king tide season, under El Niño and storm scenarios measured from real tide-gauge records. Then it does what a flood map can't: it finds the **fewest metres of road a city would have to raise to keep everyone connected**, ranked by residents reconnected per metre.
+Islanded answers that for **32 king-tide hotspots along California's coast, from Crescent City to Imperial Beach** (about 990,000 residents), each on its nearest of 15 NOAA tide gauges, every 15 minutes through the 2026–27 king tide season, under El Niño and storm scenarios measured from real tide-gauge records. Then it does what a flood map can't: it finds the **fewest metres of road a city would have to raise to keep everyone connected**, ranked by residents reconnected per metre.
 
 It needs no users, sensors or crowdsourcing. Everything runs on public data and works the moment the page loads. **It is live:** the app reads every gauge every 6 minutes and the National Weather Service every 15, shows who is cut off right now across the state, and forecasts the next 48 hours.
 
@@ -20,19 +20,20 @@ It needs no users, sensors or crowdsourcing. Everything runs on public data and 
 
 | Scenario (added to NOAA's tide prediction) | Water level | Residents cut off | Occupied homes | Road impassable |
 |---|---|---|---|---|
-| NOAA prediction alone | 2.22 m | **779** | 304 | 8.1 km |
-| Typical winter (+3 cm) | 2.25 m | 1,215 | 416 | 9.4 km |
-| Average strong El Niño (+15 cm) | 2.37 m | 4,304 | 1,673 | 42.3 km |
-| **This winter so far (+32 cm)** | **2.54 m** | **6,044** | **2,384** | **61.9 km** |
-| Strong El Niño + storm hour (+59 cm) | 2.81 m | 7,556 | 3,201 | 79.6 km |
+| NOAA prediction alone | 2.22 m | **753** | 304 | 8.1 km |
+| Typical winter (+3 cm) | 2.25 m | 1,040 | 416 | 9.4 km |
+| Average strong El Niño (+15 cm) | 2.37 m | 4,093 | 1,673 | 42.3 km |
+| **This winter so far (+32 cm)** | **2.54 m** | **5,745** | **2,384** | **61.9 km** |
+| Strong El Niño + storm hour (+59 cm) | 2.81 m | 7,245 | 3,201 | 79.6 km |
 
-Of about 47,400 residents in the two areas. "Cut off" means no road from their street to the wider region has less than 15 cm of water on it. Across all 14 California shorelines that pass every check (344,000 residents), at each one's own king tide peak: **6,463 people (about 2,570 occupied homes) cut off** with this winter's water, vs 918 on the tide tables alone.
+Of about 45,700 residents in the two areas. "Cut off" means no road from their street to the wider region has less than 15 cm of water on it. Across all 17 California shorelines that pass every check (395,000 residents), at each one's own king tide peak: **6,248 people (about 2,590 occupied homes) cut off** with this winter's water, vs 976 on the tide tables alone.
 
-**3. A few hundred metres of road decide who gets stranded.** At the storm scenario, raising **278 m of Gate 6 Road** in Sausalito by 58 cm reconnects about 438 people; **138 m of East Strawberry Drive** by 32 cm reconnects 123; **210 m of El Camino Drive** in Corte Madera by 38 cm reconnects 182. The app lists the plan for any water level in every area.
+**3. A few hundred metres of road decide who gets stranded.** At the storm scenario, raising **278 m of Gate 6 Road** in Sausalito by 58 cm reconnects about 281 people; **138 m of East Strawberry Drive** by 32 cm reconnects 123; **210 m of El Camino Drive** in Corte Madera by 38 cm reconnects 182. The app lists the plan for any water level in every area.
 
-**4. Where public data runs out is a map in itself.** 14 of the 28 areas fail a check, and why they fail is consistent: their safety depends on infrastructure that public elevation data can't see.
+**4. Where public data runs out is a map in itself.** 15 of the 32 areas fail a check, and why they fail is consistent: their safety depends on infrastructure that public elevation data can't see.
 - **Tide-gated lagoons:** Foster City, Redwood Shores, Alameda's Bay Farm Island, Bel Marin Keys
 - **Levees and pump stations:** San Rafael's Canal District, East Oakland, Alviso, Santa Cruz's Beach Flats
+- **Bulkheads and harbor walls:** Downtown Long Beach
 - **Seawalls, sandbags and berms:** Balboa Island, Naples, Seal Beach, Mission Beach
 - **Waves and drains, not still water:** San Francisco's Embarcadero
 - **Unconfirmed:** East Palo Alto
@@ -81,7 +82,7 @@ Census ACS / CDC SVI ─► residents per street            still reach the regi
    - **Strong El Niño:** mean over 1997–98, 2015–16 and 2023–24
    - **El Niño + storm:** the 99th-percentile hour in those El Niño winters
    - **This winter so far:** the last 30 days of preliminary 6-minute data at the gauge
-4. **Who is cut off.** All road ends that leave the study area join one node, *the region*. At each water level, a graph search from that node over passable roads finds every street that can still get out. Residents on the rest are islanded. Population comes from Census tract counts (via CDC's Social Vulnerability Index file), scaled to the part of the tract inside the area and shared across OpenStreetMap homes, with apartment buildings weighted more than houses. Each Census block group's share follows its count of **occupied** homes (ACS table B25002), so blocks full of vacant or seasonal homes get fewer residents. Occupancy is only used as a block-group total; no single home is ever marked occupied or empty.
+4. **Who is cut off.** All road ends that leave the study area join one node, *the region*. At each water level, a graph search from that node over passable roads finds every street that can still get out. Residents on the rest are islanded. Population comes from Census tract counts (via CDC's Social Vulnerability Index file), scaled to the part of the tract inside the area and shared across OpenStreetMap homes, with apartment buildings weighted more than houses. Each Census block group's share follows its count of **occupied** homes (ACS table B25002), so blocks full of vacant or seasonal homes get fewer residents. A tract never places more than 1.5× its own people per occupied home into the area: sharing a large rural tract by land area once put about 13 people in each home in Moss Landing. Occupancy is only used as a block-group total; no single home is ever marked occupied or empty.
 5. **What to fix first.** For a given water level, Dijkstra runs from the region with dry road costing 0 and flooded road costing its length. That gives every cut-off street its cheapest reconnection: the fewest metres of road to raise. Candidates are scored by residents reconnected per metre; the best is taken, and the search repeats. The plan reports how many centimetres each stretch must rise.
 
 The network model ([web/js/model.js](web/js/model.js)) is one file shared by the web app and by [scripts/stats.mjs](scripts/stats.mjs), which produces every number in this README. The pitch and the app can't disagree.
@@ -116,8 +117,8 @@ Areas that pass 2 and 3 but have no closure reports are **modelled**. Areas that
 | Result | Areas |
 |---|---|
 | Validated (2) | Richardson Bay shore; Larkspur & Corte Madera |
-| Modelled (12) | Crescent City; Eureka; Arcata; Stinson Beach & Bolinas; Vallejo; Richmond; San Leandro & Hayward; Burlingame & Millbrae; Santa Barbara; Oxnard; Venice & Marina del Rey; Imperial Beach |
-| Low confidence, ordinary-tide test (7) | Foster City, Redwood Shores, San Rafael Canal District, Alviso, Alameda, East Oakland, Seal Beach & Sunset Beach: tide-gated lagoons, levees and pump stations close roads in the model on a normal high tide |
+| Modelled (15) | Crescent City; Eureka; Arcata; Stinson Beach & Bolinas; Vallejo; Richmond; San Leandro & Hayward; Burlingame & Millbrae; Moss Landing; Santa Barbara; Oxnard; Venice & Marina del Rey; Huntington Beach lowlands; Coronado; Imperial Beach |
+| Low confidence, ordinary-tide test (9) | Foster City, Redwood Shores, San Rafael Canal District, Alviso, Alameda, East Oakland, Santa Cruz Beach Flats, Downtown Long Beach, Seal Beach & Sunset Beach: tide-gated lagoons, levees and pump stations close roads in the model on a normal high tide |
 | Low confidence, recent-peak test (5) | Balboa Island and Naples (both did flood, but the model cuts off ~10,000 and ~9,000 people where reports describe local flooding held back by seawalls, sandbags and pumps); Mission Beach (reports: "limited" flooding); Bel Marin Keys (reported dry); East Palo Alto (no flooding reports found) |
 | Low confidence, real-world check (1 more) | San Francisco Embarcadero: missed the Jan 3 flooding, which came from waves and drains |
 

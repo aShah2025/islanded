@@ -151,14 +151,18 @@ AREAS += [
     _A("redwoodshores", "Redwood Shores & Redwood City", "Redwood City", "South Bay", (-122.260, 37.490, -122.200, 37.535), "9414523"),
     _A("eastpaloalto", "East Palo Alto & Belle Haven", "East Palo Alto", "South Bay", (-122.170, 37.450, -122.110, 37.490), "9414523"),
     _A("alviso", "Alviso & North San Jose", "San Jose", "South Bay", (-122.000, 37.405, -121.945, 37.440), "9414523"),
+    _A("mosslanding", "Moss Landing & Elkhorn Slough mouth", "Moss Landing", "Central Coast", (-121.800, 36.785, -121.770, 36.830), "9413450"),
     _A("santacruz", "Santa Cruz Beach Flats & harbor", "Santa Cruz", "Central Coast", (-122.040, 36.955, -121.995, 36.985), "9413450"),
     _A("santabarbara", "Santa Barbara waterfront", "Santa Barbara", "Southern California", (-119.715, 34.395, -119.665, 34.425), "9411340"),
     _A("oxnard", "Oxnard Shores, Hollywood Beach & Silver Strand", "Oxnard", "Southern California", (-119.255, 34.140, -119.205, 34.200), "9411340"),
     _A("venice", "Venice canals & Marina del Rey", "Los Angeles", "Southern California", (-118.480, 33.965, -118.430, 34.000), "9410840"),
+    _A("longbeach", "Downtown Long Beach & the shoreline", "Long Beach", "Southern California", (-118.215, 33.755, -118.150, 33.785), "9410678", "9410660"),
     _A("naples", "Naples & Belmont Shore", "Long Beach", "Southern California", (-118.150, 33.745, -118.100, 33.770), "9410678", "9410660"),
     _A("sealbeach", "Seal Beach, Sunset Beach & Huntington Harbour", "Seal Beach", "Southern California", (-118.110, 33.700, -118.040, 33.750), "9410678", "9410660"),
+    _A("huntington", "Huntington Beach lowlands", "Huntington Beach", "Southern California", (-118.000, 33.628, -117.945, 33.668), "9410660"),
     _A("balboa", "Balboa Island & Newport", "Newport Beach", "Southern California", (-117.935, 33.592, -117.870, 33.620), "9410660"),
     _A("missionbeach", "Mission Beach & Mission Bay", "San Diego", "Southern California", (-117.260, 32.760, -117.215, 32.800), "9410230"),
+    _A("coronado", "Coronado", "Coronado", "Southern California", (-117.200, 32.670, -117.150, 32.705), "9410170"),
     _A("imperialbeach", "Imperial Beach", "Imperial Beach", "Southern California", (-117.140, 32.565, -117.100, 32.595), "9410170"),
 ]
 HELD_BACK = []
