@@ -88,21 +88,28 @@ async function scene(name, seconds, setup, step) {
 
 // ---------- title cards ----------
 const STAGE = pathToFileURL(path.join(HERE, "stage.html")).href;
-const cards = [["open", 5.6], ["question", 6.0], ["chart", 9.6], ["anomaly", 7.0], ["title", 4.6], ["end", 6.5]];
+const cards = [["open", 5.6], ["question", 6.0], ["chart", 9.6], ["anomaly", 7.0], ["title", 5.0], ["tiers", 10.0], ["end", 6.5]];
+const IDX0 = JSON.parse((await import("node:fs")).readFileSync(path.join(HERE, "../web/data/areas.json"), "utf8"));
 if (!ONLY.length || cards.some(([c]) => ONLY.includes(c))) {
   await send("Page.navigate", { url: STAGE });
   await waitFor(`typeof window.render === "function" && Array.isArray(window.SF)`);
+  // The tiers card stacks real frames from the "tour" scene (render that scene first) and counts tiers from the data.
+  const tierN = (k) => IDX0.filter((a) => a.tier === k).length;
+  const fr = (n) => pathToFileURL(path.join(OUT, "tour", `${String(n).padStart(5, "0")}.jpg`)).href;
+  await ev(`(() => { window.setCards(${JSON.stringify({ n: IDX0.length, validated: tierN("validated"), modelled: tierN("modelled"), low: tierN("low"),
+    imgs: [fr(150), fr(330), fr(510)] })}); return true; })()`);
   for (const [c, dur] of cards) await scene(c, dur, null, async (t) => { await ev(`render(${JSON.stringify(c)}, ${t})`); });
 }
 
 // ---------- the app ----------
-const appScenes = ["live", "statewide", "tide", "winter", "fix", "address", "replay"];
+const appScenes = ["live", "statewide", "tour", "tide", "winter", "fix", "address", "replay"];
 // Southern Marin totals for captions, from the same stats file as the README.
 const STATS = JSON.parse((await import("node:fs")).readFileSync(path.join(HERE, "../web/data/stats.json"), "utf8"));
 const SM = STATS.filter((r) => r.id === "marin" || r.id === "larkspur");
 const smSum = (k) => SM.reduce((t, r) => t + r.scenarios[k].cutPop, 0);
 const AREAS_IDX = JSON.parse((await import("node:fs")).readFileSync(path.join(HERE, "../web/data/areas.json"), "utf8"));
-const nLow = AREAS_IDX.filter((a) => a.tier === "low").length;
+const nLow = AREAS_IDX.filter((a) => a.tier === "low").length, nAll = AREAS_IDX.length;
+const ST = (id) => STATS.find((r) => r.id === id);
 const marinOffset = Math.round(STATS.find((r) => r.id === "marin").scenarios.thisWinter.levelCm - STATS.find((r) => r.id === "marin").scenarios.tide.levelCm);
 if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
   await send("Page.navigate", { url: `${APP}#marin` });
@@ -159,26 +166,26 @@ if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
 
   // 1. Live now
   let liveCap = [];
-  await scene("live", 9.5, async () => {
+  await scene("live", 11.0, async () => {
     await ev(`(() => { __V.goNow(); return true; })()`);
     await scrollPanel(0); await cam([-122.505, 37.882], 13.15); await cursor(-100, -100, 0);
     const lv = await text("#liveSec .lv"), lvs = await text("#liveSec .lvs");
     const at = (lvs.match(/water at (.+)/) || [])[1] || "", anom = (lvs.match(/([+−-]\d+) cm/) || [])[1] || "";
     const outl = (await text("#liveSec .liveOut div")).trim();
     liveCap = [
-      [0.4, 4.6, `<div class="k r">● Live · right now</div>NOAA's San Francisco tide gauge, read every 6 minutes<small>${lv} of water at ${at.trim()}, ${anom.replace(/^[+]/, "")} cm ${anom.startsWith("−") || anom.startsWith("-") ? "below" : "above"} the tide table. ${outl}</small>`],
-      [4.9, 9.3, `<div class="k r">● Live · next 48 hours</div>Who gets cut off, and when<small>Tide prediction plus today's measured anomaly, with National Weather Service alerts and rain timing. Refreshes on its own.</small>`],
+      [0.4, 5.3, `<div class="k r">● Live · right now</div>NOAA's San Francisco tide gauge, read every 6 minutes<small>${lv} of water at ${at.trim()}, ${anom.replace(/^[+]/, "")} cm ${anom.startsWith("−") || anom.startsWith("-") ? "below" : "above"} the tide table. ${outl}</small>`],
+      [5.6, 10.8, `<div class="k r">● Live · next 48 hours</div>Who gets cut off, and when<small>Tide prediction plus today's measured anomaly, with National Weather Service alerts and rain timing. Refreshes on its own.</small>`],
     ];
   }, async (t) => {
-    await cam([-122.505, 37.882], lerp(13.15, 13.45, ease(t / 9.5)));
-    await hl("#liveSec", t > 1.0 && t < 9.2);
+    await cam([-122.505, 37.882], lerp(13.15, 13.45, ease(t / 11.0)));
+    await hl("#liveSec", t > 1.0 && t < 10.7);
     await capAt(t, liveCap);
     await settle();
   });
 
   // 1b. Statewide: fly out to all of California.
   let sw = {};
-  await scene("statewide", 10.5, async () => {
+  await scene("statewide", 12.5, async () => {
     await waitFor(`!!window.__V.S.state`);
     await hl("#liveSec", false);
     await ev(`(() => { const d = document.getElementById("stDetails"); if (d) d.open = true; __V.S.stateOpen = true; return true; })()`);
@@ -189,29 +196,64 @@ if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
     const k = ease((t - 0.4) / 3.6);
     await cam([lerp(sw.from[0], sw.to[0], k), lerp(sw.from[1], sw.to[1], k)], lerp(sw.from[2], sw.to[2], k));
     await scrollPanel(lerp(sw.y0, sw.y1, ease((t - 0.6) / 1.4)));
-    await hl("#stateSec", t > 1.8 && t < 10.3);
+    await hl("#stateSec", t > 1.8 && t < 12.3);
     await capAt(t, [
-      [0.3, 5.0, `<div class="k r">● Live · statewide</div>28 shorelines, Crescent City to Imperial Beach<small>15 NOAA tide gauges read every 6 minutes: who is cut off now, and who will be in the next 48 hours.</small>`],
-      [5.2, 10.3, `<div class="k">How far to trust it</div>Every area is checked three ways<small>Real road closures, an ordinary-high-tide test, and this fall's measured peak. ${nLow} areas fail, and the app says why: tide gates, levees and seawalls the lidar can't see.</small>`],
+      [0.3, 6.0, `<div class="k r">● Live · statewide</div>${nAll} shorelines, Crescent City to Imperial Beach<small>15 NOAA tide gauges read every 6 minutes: who is cut off now, and who will be in the next 48 hours.</small>`],
+      [6.2, 12.3, `<div class="k">How far to trust it</div>Every area is checked three ways<small>Real road closures, an ordinary-high-tide test, and this fall's measured peak. ${nLow} areas fail, and the app says why: tide gates, levees and seawalls the lidar can't see.</small>`],
     ]);
+    await settle();
+  });
+
+  // 1c. Tour three of the newest shorelines at their own king-tide peak with this winter's water.
+  const fmtT = (hm) => { const [h, m] = hm.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+  const ml = ST("mosslanding"), lb = ST("longbeach"), co = ST("coronado");
+  const TOUR = [
+    { id: "mosslanding", r: ml, cap: `<div class="k">New · Moss Landing</div>${fmt(ml.scenarios.thisWinter.cutPop)} people cut off, ${fmtT(ml.peakTime)} Dec ${+ml.peakDate.slice(8)}<small>With this winter's water. Raising ${ml.plan[0].metres} m of ${ml.plan[0].names[0]} by ${ml.plan[0].raiseCm} cm reconnects about ${ml.plan[0].people}.</small>` },
+    { id: "longbeach", r: lb, cap: `<div class="k r">New · low confidence</div>Downtown Long Beach fails a check<small>On an ordinary daily high tide the model closes ${lb.ordinary.blockedKm.toFixed(1)} km of road. That doesn't happen, so harbor walls are missing from the lidar. The app says so, and leaves it out of every total.</small>` },
+    { id: "coronado", r: co, cap: `<div class="k">New · Coronado</div>No one cut off, even with this winter's water<small>We found no reports of flooding here this fall either. A clean result is a result too.</small>` },
+  ];
+  const SEG = 6.0;
+  let tourAt = -1;
+  await scene("tour", TOUR.length * SEG, async () => {
+    await hl("#stateSec", false);
+    await ev(`(() => { const b = document.querySelector('#scenarios button[data-k="thisWinter"]'); if (b) b.click(); return true; })()`);
+  }, async (t) => {
+    const i = Math.min(TOUR.length - 1, Math.floor(t / SEG)), a = TOUR[i], lt = t - i * SEG;
+    if (i !== tourAt) {
+      tourAt = i;
+      await ev(`(() => { const s = document.getElementById("areaSel"); s.value = "${a.id}"; s.dispatchEvent(new Event("change")); return true; })()`);
+      await waitFor(`location.hash === "#${a.id}" && __V.S.area && __V.S.area.id === "${a.id}"`);
+      await sleep(900);
+      const [h, m] = a.r.peakTime.split(":").map(Number);
+      await ev(`(() => { const S = __V.S; S.follow = false; S.event = null; S.home = null; S.scen = "thisWinter"; S.day = "${a.r.peakDate}"; S.t = ${h * 4 + m / 15}; __V.resetDays(); __V.updateAll(); return true; })()`);
+      a.cam = await ev(`(() => { const ar = __V.S.index.find((x) => x.id === "${a.id}"); const c = __V.map().cameraForBounds([[ar.bbox[0], ar.bbox[1]], [ar.bbox[2], ar.bbox[3]]], { padding: 30 }); return [c.center.lng, c.center.lat, c.zoom]; })()`);
+      await scrollPanel(await panelTarget("#tierNote", 80));
+    }
+    await cam([a.cam[0], a.cam[1]], a.cam[2] - 0.35 + 0.45 * ease(lt / SEG));
+    await hl("#tierNote", lt > 0.6 && lt < SEG - 0.3);
+    await capAt(t, TOUR.map((x, k) => [k * SEG + 0.3, k * SEG + SEG - 0.3, x.cap]));
     await settle();
   });
 
   // 2. Dec 24 king tide, NOAA prediction only: the water comes in.
   const DAY = "2026-12-24", T0 = 28, T1 = 42;
-  await scene("tide", 11.5, async () => {
-    await hl("#liveSec", false); await hl("#stateSec", false);
+  await scene("tide", 13.0, async () => {
+    await hl("#liveSec", false); await hl("#stateSec", false); await hl("#tierNote", false);
+    if ((await ev("location.hash")) !== "#marin") {
+      await ev(`(() => { const s = document.getElementById("areaSel"); s.value = "marin"; s.dispatchEvent(new Event("change")); return true; })()`);
+      await waitFor(`location.hash === "#marin" && __V.S.area && __V.S.area.id === "marin"`); await sleep(900);
+    }
     await ev(`(() => { const S = __V.S; S.scen = "tide"; S.follow = false; S.event = null; S.home = null; S.day = "${DAY}"; S.t = ${T0}; __V.resetDays(); __V.updateAll(); return true; })()`);
     await scrollPanel(await panelTarget(".hero", 12));
   }, async (t) => {
     const slot = Math.round(lerp(T0, T1, out((t - 0.6) / 7.0)));
     await ev(`(() => { const S = __V.S; if (S.t !== ${slot}) { S.t = ${slot}; __V.updateTimeOnly(); } return true; })()`);
-    await cam([lerp(-122.508, -122.513, ease(t / 11.5)), lerp(37.881, 37.877, ease(t / 11.5))], lerp(13.55, 14.05, ease(t / 11.5)));
+    await cam([lerp(-122.508, -122.513, ease(t / 13.0)), lerp(37.881, 37.877, ease(t / 13.0))], lerp(13.55, 14.05, ease(t / 13.0)));
     await hl(".hero", t > 3.8);
     await capAt(t, [
       [0.3, 3.3, `<div class="k">Thu, Dec 24 · king tide</div>NOAA's tide prediction alone<small>Watch the water come in, 7:00 to 10:30 AM.</small>`],
-      [3.6, 7.3, `<span style="color:#ff6b6f">Red</span>: roads too deep to drive<small>15 cm of water or more, the depth the National Weather Service says not to drive through.</small>`],
-      [7.5, 11.3, `<span style="color:#b48cff">Purple</span>: dry streets with no way out<small>Every road out is flooded. The people who live there are islanded.</small>`],
+      [3.6, 8.1, `<span style="color:#ff6b6f">Red</span>: roads too deep to drive<small>15 cm of water or more, the depth the National Weather Service says not to drive through.</small>`],
+      [8.3, 12.8, `<span style="color:#b48cff">Purple</span>: dry streets with no way out<small>Every road out is flooded. The people who live there are islanded.</small>`],
     ]);
     await settle();
   });
@@ -219,7 +261,7 @@ if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
 
   // 3. This winter is running a foot high.
   let before = 0, after = 0, homes = "";
-  await scene("winter", 8.5, async () => {
+  await scene("winter", 10.5, async () => {
     await hl(".hero", false);
     before = await kcut();
   }, async (t, f) => {
@@ -230,18 +272,18 @@ if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
       after = await kcut();
       homes = ((await text("#headline")).match(/about ([\d,]+) occupied homes/) || [])[1] || "";
     }
-    await hl(".hero", t > 2.2 && t < 8.3);
+    await hl(".hero", t > 2.2 && t < 10.3);
     await cam([-122.513, 37.877], lerp(14.05, 13.6, ease((t - 2.2) / 4)));
     await capAt(t, [
       [0.3, 2.3, `<div class="k">This winter</div>Now add what the gauge has measured<small>+${marinOffset} cm above the tide tables, on average, for the past month.</small>`],
-      [2.6, 8.2, `<div class="k">Same tide, this winter's water</div>${fmt(before)} → ${fmt(after || before)} people cut off here<small>${homes ? `About ${homes} occupied homes. ` : ""}Across southern Marin: ${smSum("tide").toLocaleString("en-US")} → ${smSum("thisWinter").toLocaleString("en-US")} residents.</small>`],
+      [2.6, 10.2, `<div class="k">Same tide, this winter's water</div>${fmt(before)} → ${fmt(after || before)} people cut off here<small>${homes ? `About ${homes} occupied homes. ` : ""}Across southern Marin: ${smSum("tide").toLocaleString("en-US")} → ${smSum("thisWinter").toLocaleString("en-US")} residents.</small>`],
     ]);
     await settle();
   });
 
   // 4. What to fix: the raise plan at the El Niño + storm scenario.
   let fixCam = null, fixCap = "", fixSub = "";
-  await scene("fix", 10.5, async () => {
+  await scene("fix", 12.5, async () => {
     await hl(".hero", false);
     await cursor(-100, -100, 0);
   }, async (t, f) => {
@@ -275,14 +317,14 @@ if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
     await hl("#plan li:first-child", t > 3.6);
     await capAt(t, [
       [0.3, 3.4, `<div class="k">Strong El Niño + storm</div>Which roads should a city raise first?<small>Islanded searches for the fewest metres of road that reconnect the most people.</small>`],
-      [3.8, 10.3, `<div class="k" style="color:#5fe3a8">Fix #1</div>${fixCap}<small>${fixSub.replace("reconnects ≈", "Reconnects about")}. Green dashes show the stretch.</small>`],
+      [3.8, 12.3, `<div class="k" style="color:#5fe3a8">Fix #1</div>${fixCap}<small>${fixSub.replace("reconnects ≈", "Reconnects about")}. Green dashes show the stretch.</small>`],
     ]);
     await settle();
   });
 
   // 5. Check an address.
   let home = {};
-  await scene("address", 8.0, async () => { await hl("#plan li", false); }, async (t, f) => {
+  await scene("address", 9.5, async () => { await hl("#plan li", false); }, async (t, f) => {
     if (f === 0) home.pt = await ev(`(() => { const r = document.getElementById("map").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
     await moveClick(t, [1100, 650], home.pt, 0.3, 1.2);
     if (f === Math.round(1.2 * FPS)) {
@@ -295,14 +337,14 @@ if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
     if (t > 2.0) await cursor(-100, -100, 0);
     await hl("#home", t > 2.6);
     await capAt(t, [
-      [0.3, 7.8, `<div class="k">Check an address</div>Click any street${home.when?.[1] ? `: leave before ${home.when[1]}, or wait until ${home.when[2]}` : ""}<small>Plus the dry route out (black line) and how many days this season the street gets cut off.</small>`],
+      [0.3, 9.3, `<div class="k">Check an address</div>Click any street${home.when?.[1] ? `: leave before ${home.when[1]}, or wait until ${home.when[2]}` : ""}<small>Plus the dry route out (black line) and how many days this season the street gets cut off.</small>`],
     ]);
     await settle();
   });
 
   // 6. Does it match reality? Replay Nov 23 in Larkspur & Corte Madera.
   let rep = {};
-  await scene("replay", 12.0, async () => {
+  await scene("replay", 13.5, async () => {
     await hl("#home", false);
     await ev(`(() => { const s = document.getElementById("areaSel"); s.value = "larkspur"; s.dispatchEvent(new Event("change")); return true; })()`);
     await waitFor(`location.hash === "#larkspur" && document.querySelectorAll("#events button").length === 2`);
@@ -318,13 +360,13 @@ if (!ONLY.length || appScenes.some((c) => ONLY.includes(c))) {
       if (rep.y0 === undefined) { rep.y0 = await ev(`document.getElementById("panel").scrollTop`); rep.y1 = await panelTarget("#heldSec", 14); }
       await scrollPanel(lerp(rep.y0, rep.y1, ease((t - 7.3) / 1.4)));
     }
-    await cam([-122.516, 37.933], lerp(13.55, 13.8, ease(t / 12)));
+    await cam([-122.516, 37.933], lerp(13.55, 13.8, ease(t / 13.5)));
     await hl("#events button:nth-of-type(2)", t > 1.6 && t < 7.4);
     await hl("#heldSec", t > 8.8);
     await capAt(t, [
       [0.3, 3.6, `<div class="k">Does it match reality?</div>Replay real floods at the water the gauge measured<small>Nov 23, 2026: peak 2.44 m. Each reported closure is checked against the model.</small>`],
       [3.8, 7.4, `<div class="k" style="color:#5fe3a8">6 real flood days</div>11 of 13 reported road closures caught<small>No tuning per event. The misses stay in: one rain-driven day, one creek overtopping.</small>`],
-      [7.6, 11.8, `<div class="k">Honest by design</div>Areas that failed testing stay off the map<small>San Francisco, Alameda and three Southern California towns are listed with the reason.</small>`],
+      [7.6, 13.3, `<div class="k">Honest by design</div>Areas that fail a check stay on the map, labelled<small>${nLow} of ${nAll} are low confidence, each with the reason, and none of them count toward the totals.</small>`],
     ]);
     await settle();
   });

@@ -51,6 +51,23 @@
   .center .url { font-size: 38px; font-weight: 700; color: #fff; margin-top: 6px; letter-spacing: -0.01em; }
   .center .url i { font-style: normal; color: var(--blue); }
   .live { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; letter-spacing: 0.14em; color: #ff8a8d; }
+  /* tiers: a drifting colour wash, words that rise in one by one, and a tilted stack of real map frames */
+  #tiers .wash { position: absolute; inset: -20%; filter: blur(60px); }
+  #tiers .wash i { position: absolute; border-radius: 50%; opacity: 0.85; }
+  #tiers .copy { position: absolute; left: 96px; top: 120px; width: 540px; }
+  #tiers .h { font-size: 66px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; }
+  #tiers .h span { display: inline-block; margin-right: 0.22em; }
+  #tiers .rows { margin-top: 40px; }
+  #tiers .tr { display: grid; grid-template-columns: 76px 1fr; column-gap: 18px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.14); width: 460px; }
+  #tiers .tr b { font-size: 46px; font-weight: 800; width: 76px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  #tiers .tr span { font-size: 22px; color: #e7ecf5; }
+  #tiers .tr em { grid-column: 2; font-style: normal; font-size: 15px; color: #d9e2f2; margin-top: 2px; }
+  #tiers .stack { position: absolute; left: 740px; top: 110px; width: 520px; height: 480px; perspective: 1400px; }
+  #tiers .card { position: absolute; width: 420px; border-radius: 14px; background: #fff; padding: 8px 8px 10px; box-shadow: 0 30px 60px rgba(8,12,30,0.45); transform-origin: 50% 60%; }
+  #tiers .card .im { height: 236px; border-radius: 9px; overflow: hidden; }
+  #tiers .card img { display: block; width: 150%; margin-left: -50%; margin-top: -100px; }
+  #tiers .card > div:last-child { color: var(--ink); font-size: 16px; font-weight: 700; padding: 9px 6px 0; display: flex; justify-content: space-between; }
+  #tiers .card > div:last-child small { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; }
   .live i { width: 11px; height: 11px; border-radius: 50%; background: var(--red); display: inline-block; }
 </style>
 </head>
@@ -104,8 +121,25 @@
     <div class="logo fade" data-in="0.1" style="margin:0 auto"><svg viewBox="0 0 32 32"><path d="M2 21c4 0 4-3 8-3s4 3 8 3 4-3 8-3 4 3 4 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="11" r="5.2" fill="#4f8cff"/></svg></div>
     <div class="t fade" data-in="0.3">Islanded</div>
     <div class="s fade" data-in="0.8">Who gets cut off when the king tide comes in,<br>and which few roads to raise so they don't.</div>
-    <div class="m fade" data-in="1.5"><span class="live"><i></i>LIVE</span>&nbsp;&nbsp;28 California shorelines · Crescent City to Imperial Beach · 15 NOAA gauges</div>
+    <div class="m fade" data-in="1.5"><span class="live"><i></i>LIVE</span>&nbsp;&nbsp;<span class="nAll">32</span> California shorelines · Crescent City to Imperial Beach · 15 NOAA gauges</div>
   </div></div>
+</section>
+
+<section id="tiers" class="scene">
+  <div class="wash"><i style="width:900px;height:900px;background:#5b2bd6"></i><i style="width:800px;height:800px;background:#1f6bff"></i><i style="width:700px;height:700px;background:#ff5f7e"></i><i style="width:600px;height:600px;background:#0f1b2d"></i></div>
+  <div class="copy">
+    <div class="h"><span data-w="0.3">Every</span><span data-w="0.5">shoreline</span><br><span data-w="0.8">gets</span><span data-w="1.0">a</span><span data-w="1.2">grade.</span></div>
+    <div class="rows">
+      <div class="tr fade" data-in="2.2"><b data-c="validated" data-at="2.3">0</b><span>validated</span><em>matches real road closures</em></div>
+      <div class="tr fade" data-in="2.8"><b data-c="modelled" data-at="2.9">0</b><span>modelled</span><em>passes every check</em></div>
+      <div class="tr fade" data-in="3.4"><b data-c="low" data-at="3.5" style="color:#ffb3c0">0</b><span>low confidence</span><em>shown with the reason, never counted</em></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card" data-k="0"><div class="im"><img alt=""></div><div>Moss Landing <small style="background:#e6f0ff;color:#1f5bd6">Modelled</small></div></div>
+    <div class="card" data-k="1"><div class="im"><img alt=""></div><div>Downtown Long Beach <small style="background:#ffe6ea;color:#c42a4a">Low confidence</small></div></div>
+    <div class="card" data-k="2"><div class="im"><img alt=""></div><div>Coronado <small style="background:#e6f0ff;color:#1f5bd6">Modelled</small></div></div>
+  </div>
 </section>
 
 <section id="end" class="scene">
@@ -167,6 +201,40 @@ function chart(t) {
   document.getElementById("chartSvg").innerHTML = s;
 }
 
+let CARDS = { n: 32, validated: 0, modelled: 0, low: 0, imgs: [] };
+window.setCards = (c) => {
+  CARDS = c;
+  document.querySelectorAll(".nAll").forEach((e) => (e.textContent = c.n));
+  document.querySelectorAll("#tiers .card img").forEach((im, i) => { if (c.imgs[i]) im.src = c.imgs[i]; });
+};
+function tiers(t) {
+  // colour wash: four soft blobs on slow, different orbits
+  const orbit = [[0.15, 0.2, 0.11, 0], [0.7, 0.15, 0.08, 2], [0.55, 0.75, 0.13, 4], [0.1, 0.8, 0.09, 1]];
+  document.querySelectorAll("#tiers .wash i").forEach((b, i) => {
+    const [x, y, sp, ph] = orbit[i];
+    b.style.left = `${(x + 0.08 * Math.sin(t * sp * 6 + ph)) * 100}%`;
+    b.style.top = `${(y + 0.07 * Math.cos(t * sp * 5 + ph)) * 100}%`;
+    b.style.transform = "translate(-50%, -50%)";
+  });
+  document.querySelectorAll("#tiers [data-w]").forEach((w) => {
+    const a = out((t - +w.dataset.w) / 0.55);
+    w.style.opacity = a; w.style.transform = `translateY(${(1 - a) * 46}px)`; w.style.filter = `blur(${(1 - a) * 8}px)`;
+  });
+  document.querySelectorAll("#tiers [data-c]").forEach((b) => {
+    b.textContent = Math.round(CARDS[b.dataset.c] * ease((t - +b.dataset.at) / 0.9));
+  });
+  // cards fly in from below, tilted, then settle into a fanned stack that drifts
+  const rest = [[-20, 30, -8], [50, 145, 4], [10, 260, -2]];
+  document.querySelectorAll("#tiers .card").forEach((c, i) => {
+    const a = out((t - (1.4 + i * 0.6)) / 1.0);
+    const [x, y, r] = rest[i];
+    const dx = Math.sin(t * 0.5 + i) * 6, dy = Math.cos(t * 0.4 + i * 2) * 5;
+    c.style.opacity = Math.min(1, a * 1.6);
+    c.style.transform = `translate(${x + dx}px, ${y + dy + (1 - a) * 420}px) rotateX(${(1 - a) * 35 + 8}deg) rotateY(${-14 + (1 - a) * -20}deg) rotate(${r + (1 - a) * 12}deg)`;
+    c.style.zIndex = i;
+  });
+}
+
 window.render = (scene, t) => {
   document.querySelectorAll(".scene").forEach((el) => el.classList.toggle("on", el.id === scene));
   const root = document.getElementById(scene);
@@ -180,6 +248,7 @@ window.render = (scene, t) => {
     el.style.width = `${(+el.dataset.to / 36) * 100 * a}%`;
   });
   if (scene === "chart") chart(t);
+  if (scene === "tiers") tiers(t);
   return true;
 };
 </script>
