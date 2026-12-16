@@ -9,7 +9,7 @@ from pathlib import Path
 FPS = 30
 frames, music, out = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 # (scene, crossfade into the next scene in seconds; 0 = straight cut)
-ORDER = [("open", 0.5), ("question", 0.5), ("chart", 0.5), ("anomaly", 0.5), ("title", 0.6), ("live", 0), ("statewide", 0.5),
+ORDER = [("open", 0.5), ("question", 0.5), ("chart", 0.5), ("anomaly", 0.5), ("title", 0.6), ("live", 0), ("statewide", 0.5), ("tour", 0.5), ("tiers", 0.5),
          ("tide", 0), ("winter", 0), ("fix", 0), ("address", 0.5), ("replay", 0.7), ("end", 0)]
 
 args, graph, total = ["ffmpeg", "-y", "-loglevel", "error"], [], 0.0
