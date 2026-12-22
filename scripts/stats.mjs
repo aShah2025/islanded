@@ -78,7 +78,10 @@ for (const info of meta) {
     tier = "low";
     issue = `Unconfirmed: at the highest water measured this fall (${(row.recentPeak.cm / 100).toFixed(2)} m, ${row.recentPeak.at.slice(0, 10)}) the model cuts off ${row.recentPeak.cutPop.toLocaleString("en-US")} people, and no reports have been checked for this area.`;
   }
-  row.tier = tier; row.issue = issue; row.validation = { hits, roads: roads.length, events: row.events.length };
+  row.tier = tier; row.issue = issue;
+  // The published score counts every reported closure, including rain-driven misses the tier rule sets aside.
+  const reported = row.events.flatMap((e) => e.checks);
+  row.validation = { hits: reported.filter((c) => c.hit).length, roads: reported.length, events: row.events.length };
 
   // Cut-off curve for the statewide live view: people, homes and km at every water level.
   const cut = [], hom = [], km = [];
